@@ -1,0 +1,81 @@
+/* --- NEW STYLES FOR THE DEDICATED PRINT COMPONENT --- */
+
+/* Styles for the hidden printable component itself */
+.printable-report {
+    display: none; /* Hidden by default on the screen */
+    font-family: 'Helvetica', 'Arial', sans-serif;
+    color: #333;
+}
+
+.report-header {
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 15px;
+    margin-bottom: 30px;
+}
+
+.report-logo {
+    width: 80px;
+    height: auto;
+    margin-right: 20px;
+}
+
+.company-details h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.company-details p {
+    margin: 0;
+    font-size: 12px;
+}
+
+.report-title {
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.report-subtitle {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.report-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 10px;
+    color: #888;
+}
+
+/* --- PRINT-ONLY STYLES --- */
+@media print {
+    /* Hide everything on the page */
+    body * {
+        visibility: hidden;
+    }
+
+    /* Make ONLY the printable report and its children visible */
+    .printable-report, .printable-report * {
+        visibility: visible;
+    }
+
+    /* Position the report at the top-left of the printed page */
+    .printable-report {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+    
+    .table {
+        font-size: 10pt;
+    }
+}

@@ -1,0 +1,57 @@
+@media (max-width: 800px) {
+    .maintain-projects,.accountsContainer h1 {
+        font-size: 1.5rem;
+    }
+    th{
+         font-size: 18px !important;
+    }
+    td{
+       font-size: 18px !important; 
+    }
+
+    .modal-dialog.modal-lg {
+        margin: 1rem auto !important;
+        width: 95% !important;
+    }
+
+    .actions-cell button {
+        display: block;
+        width: 100%;
+        margin-bottom: 5px;
+    }
+    .searchBtn{
+        width: 10px !important;
+    }
+    .add-project-btn{
+        width: 240px;
+    }
+    .CreateAccount-btn{
+         width: 240px;
+    }
+    .Add-btn{
+       width: 20px !important; 
+    }
+}
+
+@media (max-width: 1200px) {
+     .maintain-projects,.accountsContainer h1 {
+        font-size: 1.5rem;
+    }
+}
+.mainContainer{
+    padding-left: 2rem;
+    padding-right: 2rem;
+}
+
+@media (max-width: 800px) {
+  .badge{
+   background-color: rgb(252, 249, 249) !important;
+   color: blue !important;
+   margin-top: 30px;
+}
+}
+@media (max-width: 800px) {
+  .chevron{
+   display: none !important;
+}
+}

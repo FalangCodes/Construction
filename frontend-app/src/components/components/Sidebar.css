@@ -1,0 +1,238 @@
+/* --- BASE SIDEBAR STYLES (Desktop First) --- */
+.collapsible-sidebar {
+    width: 80px;
+    height: 100vh;
+    background-color: rgb(52, 97, 128);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    transition: width 0.3s ease-in-out;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.collapsible-sidebar.is-expanded {
+    width: 250px;
+}
+
+/* --- HEADER --- */
+.sidebar-header {
+    margin-top: 60px;
+    flex-shrink: 0; 
+    display: flex;
+    align-items: center;
+    padding: 1px 25px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    min-height: 50px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.sidebar-nav::-webkit-scrollbar { display: none; }
+.sidebar-nav { -ms-overflow-style: none; scrollbar-width: none; }
+
+.sidebar-icon {
+    font-size: 1.3rem;
+    min-width: 40px;
+    text-align: center;
+    color: #ffffff;
+}
+
+.sidebar-text {
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+    margin-left: 15px;
+    font-weight: 500;    
+    color: #ffffff;
+
+}
+
+.collapsible-sidebar.is-expanded .sidebar-text {
+    opacity: 1;
+}
+
+/* --- NAVIGATION --- */
+.sidebar-nav {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding-top: 1rem;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #495057;
+    text-decoration: none;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.nav-link.is-active {
+    background-color:  rgba(246, 247, 248, 0.8);
+    color: white;
+    font-weight: bold;
+    border-radius: 2px;
+    .sidebar-text{
+        color:  rgb(52, 97, 128) !important;
+        font-weight: bold;
+    }
+}
+
+.nav-link.is-active .sidebar-icon {
+     color:  rgb(52, 97, 128) !important;
+}
+
+/* --- ADMIN SUBMENU --- */
+.nav-submenu-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.nav-submenu {
+    background: rgb(52, 97, 128);
+    padding-left: 15px;
+}
+
+.nav-submenu-link {
+    font-size: 0.9rem;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+/* --- FOOTER / PROFILE --- */
+.sidebar-footer {
+    padding: 20px;
+    border-top: 1px solid #e9ecef;
+}
+
+.profile-section {
+    display: flex;
+    align-items: center;
+}
+
+.profile-details .sidebar-text {
+    display: block;
+    line-height: 1.4;
+}
+
+.profile-links {
+    font-size: 0.8rem;
+}
+.profile-links a {
+    text-decoration: none;
+    color: #ffffff;
+}
+.profile-links a:hover {
+    color: #0d6efd;
+}
+.profile-links span {
+    margin: 0 5px;
+}
+
+/* ===== MOBILE RESPONSIVENESS (FNB-Style) ===== */
+
+/* By default, hide the mobile elements and show the desktop one */
+.mobile-sidebar-container {
+    display: none;
+}
+
+/* On screens 768px or less, activate mobile view */
+@media (max-width: 768px) {
+    /* Hide the desktop sidebar */
+    .collapsible-sidebar {
+        display: none;
+    }
+    /* Show the mobile container */
+    .mobile-sidebar-container {
+        display: block;
+    }
+}
+
+/* --- The Vertical Tab Trigger --- */
+.mobile-sidebar-tab {
+    position: fixed;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    width: 25px; /* Slightly wider */
+    background-color: #0d6efd;
+    color: white;
+    padding: 15px 5px;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+    cursor: pointer;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.2);
+    transition: background-color 0.2s;
+}
+
+.mobile-sidebar-tab:hover {
+    background-color: #0b5ed7;
+}
+
+.mobile-sidebar-tab i {
+    font-size: 1.5rem;
+}
+
+.mobile-sidebar-tab span {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    margin-top: 10px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+}
+
+/* --- The Fly-out Menu --- */
+.mobile-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 260px; /* A good width for mobile */
+    height: 100%;
+    background-color: rgb(52, 97, 128);
+    z-index: 1050; /* Higher than overlay */
+    transform: translateX(-100%); /* Start hidden */
+    transition: transform 0.3s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 3px 0 15px rgba(0,0,0,0.1);
+}
+
+.mobile-sidebar.is-open {
+    transform: translateX(0); /* Slide into view */
+}
+
+/* Make sure text is always visible in the mobile menu */
+.mobile-sidebar .sidebar-text {
+    opacity: 1; 
+}
+
+/* --- The Dimming Overlay --- */
+.mobile-sidebar-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 1045;
+    cursor: pointer;
+}

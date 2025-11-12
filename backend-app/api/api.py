@@ -1,0 +1,43 @@
+from ninja_extra import NinjaExtraAPI
+from ninja_jwt.controller import NinjaJWTDefaultController
+from .routers.auth import AuthController
+from .routers.projects import project_router
+from .routers.site_managers import SiteManager_router
+from .routers.workflows import workflow_router
+from .routers.daily_reports import daily_reports_router
+from .routers.vehicles import vehicles_router
+from .routers.diesel_requests import diesel_router 
+from .routers.faults import faults_router
+from .routers.maintenance import maintenance_router
+from .routers.finance import finance_router
+from .routers.monthly_reports import reports_router 
+from .routers.quotes import quotes_router
+from .routers.contact import contact_router
+from .routers.profile import profile_router
+from .routers.dashboard import dashboard_router
+from .routers.suppliers import suppliers_router
+from .routers.invoices import invoices_router 
+from .routers.purchase_orders import purchase_orders_router
+
+
+api = NinjaExtraAPI()
+api.register_controllers(NinjaJWTDefaultController) 
+api.register_controllers(AuthController) 
+
+api.add_router("/projects", project_router)
+api.add_router("/site-managers", SiteManager_router)
+api.add_router("/workflows", workflow_router)
+api.add_router("/daily-reports", daily_reports_router)
+api.add_router("/vehicles", vehicles_router)
+api.add_router("/diesel-requests", diesel_router)
+api.add_router("/faults", faults_router)
+api.add_router("/maintenance", maintenance_router)
+api.add_router("/finance", finance_router)
+api.add_router("/reports", reports_router)
+api.add_router("/quotes", quotes_router)
+api.add_router("/contact", contact_router)
+api.add_router("/profile", profile_router)
+api.add_router("/dashboard", dashboard_router)
+api.add_router("/suppliers", suppliers_router)
+api.add_router("/invoices", invoices_router)
+api.add_router("/purchase-orders", purchase_orders_router)

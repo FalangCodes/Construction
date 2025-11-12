@@ -1,0 +1,52 @@
+/* This is the main container for the entire dashboard screen */
+.dashboardGrid {
+    display: grid;
+    grid-template-areas:
+        "navbar navbar"
+        "sidebar content";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: auto 1fr;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+}
+
+/* --- Area Placements --- */
+.navbarArea { grid-area: navbar; z-index: 1001; }
+.sidebarArea { grid-area: sidebar; }
+
+/* --- THIS IS THE CRUCIAL PART --- */
+/* This class creates the main content area and pushes it right */
+.contentArea {
+    grid-area: content;
+    overflow-y: auto; /* Allows the content to scroll */
+    padding-left: 80px; /* Creates space for the collapsed sidebar */
+    transition: padding-left 0.3s ease-in-out; /* Smooth transition */
+}
+
+/* This class can be added when the sidebar is expanded */
+.contentAreaShifted {
+    padding-left: 280px; /* Make space for the expanded sidebar */
+}
+.sideNav{
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 85px;
+    
+}
+
+.content{
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 90px;
+    right: 0;
+}
+@media (max-width: 800px) {
+  .content{
+   left: 10px !important;
+   right: 10px !important;
+}
+}

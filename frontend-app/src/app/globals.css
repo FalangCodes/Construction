@@ -1,0 +1,110 @@
+:root {
+  --background: #f5f5f5;
+  --foreground: #000000;
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+.code-block {
+  font-family: var(--font-geist-mono), monospace;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-weight: bold;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #ffffff;
+    --foreground: #000000;
+  }
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  height: 100dvh;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}
+
+section {
+  padding-top: 50px; /* Adjust based on navbar height */
+  margin-top: -90px;  /* Negative margin to offset padding */
+}
+
+/* --- Idle Timeout Modal Styles --- */
+.idle-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.idle-modal-content {
+  background-color: white;
+  padding: 2rem 3rem;
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  max-width: 400px;
+}
+
+.idle-modal-content h3 {
+  margin-top: 0;
+  color: #333;
+}
+
+.idle-modal-content p {
+  color: #666;
+}
+
+.idle-modal-countdown {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #007bff;
+  margin: 1rem 0;
+}
+
+.idle-modal-button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.2s;
+}
+
+.idle-modal-button:hover {
+  background-color: #0056b3;
+}

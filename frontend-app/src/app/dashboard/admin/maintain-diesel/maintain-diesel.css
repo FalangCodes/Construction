@@ -1,0 +1,29 @@
+/* frontend-app/src/app/dashboard/admin/maintain-diesel/maintain-diesel.css */
+
+.diesel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap; /* Allows wrapping on small screens */
+    gap: 20px;
+}
+
+.price-info-container {
+    display: flex;
+    align-items: center;
+}
+
+.search-container {
+   width: 300px; /* Give the search bar a decent minimum width */
+}
+
+/* Make it full-width on smaller screens for better usability */
+@media (max-width: 768px) {
+    .diesel-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .search-container {
+        min-width: 100%;
+    }
+}

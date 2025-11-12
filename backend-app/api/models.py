@@ -1,0 +1,504 @@
+# backend-app/api/models.py
+from decimal import Decimal
+from django.db import models
+from django.contrib.auth.models import User
+from django.core.mail import send_mail
+from django.conf import settings
+from datetime import date
+from django.utils import timezone
+# Keep signals for notifications if needed, but primary logic is in save()
+# from .signals import expense_approved
+
+# Helper function (still useful for notifications)
+def get_admin_emails():
+    """A helper function to get all admin emails."""
+    # Using is_staff=True ensures you get admins/superusers
+    return list(User.objects.filter(is_staff=True, email__isnull=False, email__ne='').values_list('email', flat=True))
+
+# === CLIENT & PROJECT MODELS ===
+
+class Client(models.Model):
+    """Represents a client company or individual."""
+    company_name = models.CharField(max_length=255, unique=True)
+    contact_person_name = models.CharField(max_length=255)
+    contact_email = models.EmailField(unique=True)
+    contact_phone = models.CharField(max_length=20)
+    address = models.TextField(blank=True)
+    # Optional link to a User account for future 'Client Portal' functionality
+    user_account = models.OneToOneField(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='client_profile')
+
+    def __str__(self):
+        return self.company_name
+
+class Quote(models.Model):
+    """Represents an initial quote request from a potential client."""
+    # Fields from your provided model
+    full_name = models.CharField(max_length=255)
+    email = models.EmailField()
+    phone_number = models.CharField(max_length=20, blank=True)
+    project_type = models.CharField(max_length=100) # Consider making this choices later
+    project_description = models.TextField()
+    site_location = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=20, default='pending') # E.g., pending, approved, declined
+    submission_date = models.DateTimeField(auto_now_add=True)
+    # NEW: Link to the Client model if the quote is from an existing client
+    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True, related_name='quotes')
+
+    def __str__(self):
+        return f"Quote {self.id}: {self.submission_date.date()} - {self.full_name}"
+
+class Project(models.Model):
+    """Represents a construction project."""
+    project_name = models.CharField(max_length=200, unique=True, db_index=True)
+    client = models.ForeignKey(Client, on_delete=models.SET_NULL, null=True, blank=True, related_name='projects')
+    initiation_date = models.DateField(default=date.today) # Changed from DateTimeField auto_now_add
+    end_date = models.DateField(null=True, blank=True)
+    location = models.CharField(max_length=255)
+    budget = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    total_spending = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    description = models.TextField(blank=True) # Added description field
+
+    def __str__(self):
+        return self.project_name
+
+class Workflow(models.Model):
+    """Represents a specific phase or task within a project."""
+    STATUS_CHOICES = [('not_started', 'Not Started'), ('in_progress', 'In Progress'), ('completed', 'Completed'), ('delayed', 'Delayed'), ('on_hold', 'On Hold')]
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='workflows')
+    workflow_name = models.CharField(max_length=100)
+    workflow_budget = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    total_spending = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.project.project_name} - {self.workflow_name}"
+
+# === USER & ASSET MODELS ===
+
+class SiteManager(models.Model):
+    """Links a User account to a site manager profile and optionally a project."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='site_managers')
+    manager_id = models.CharField(max_length=255, unique=True) # Ensure this is unique
+    manager_name = models.CharField(max_length=255)
+    manager_surname = models.CharField(max_length=255)
+    manager_email = models.EmailField(max_length=255, unique=True)
+
+    def __str__(self):
+        return f"{self.manager_name} {self.manager_surname} ({self.user.username})"
+
+class VehicleEquipmentType(models.Model):
+    """Categories for vehicles/equipment (e.g., Truck, Excavator)."""
+    name = models.CharField(max_length=50, unique=True) # Changed 'type' to 'name'
+
+    def __str__(self):
+        return self.name
+
+class VehicleEquipmentList(models.Model):
+    """Represents a specific vehicle or piece of equipment."""
+    vehicle_equipment_id = models.CharField(primary_key=True, max_length=30)
+    vehicle_equipment_type = models.ForeignKey(VehicleEquipmentType, on_delete=models.PROTECT) # Protect prevents deleting a type if vehicles use it
+    assigned_project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_equipment')
+    # Asset Management Fields
+    make = models.CharField(max_length=100, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    year = models.PositiveIntegerField(null=True, blank=True)
+    purchase_date = models.DateField(null=True, blank=True)
+    initial_cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    last_service_date = models.DateField(null=True, blank=True)
+    next_service_due_date = models.DateField(null=True, blank=True) # Changed name
+    is_operational = models.BooleanField(default=True)
+    notes = models.TextField(blank=True) # General notes field
+
+    def __str__(self):
+        type_name = self.vehicle_equipment_type.name if self.vehicle_equipment_type else "Unknown Type"
+        return f"{type_name} - {self.vehicle_equipment_id}"
+
+# === REQUEST, REPORT, & HISTORY MODELS ===
+
+class DieselPrice(models.Model):
+    price_per_litre = models.DecimalField(max_digits=6, decimal_places=2)
+    effective_date = models.DateField(unique=True) # Ensure only one price per date
+
+    class Meta: ordering = ['-effective_date']
+    def __str__(self): return f"{self.effective_date} - R{self.price_per_litre}"
+
+class DieselRequest(models.Model):
+    """Represents a request for diesel fuel."""
+    vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.CASCADE)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    manager = models.ForeignKey(User, on_delete=models.CASCADE) # Link to the User who made the request
+    workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True)
+    date_requested = models.DateTimeField(default=timezone.now) # Default to now
+    quantity = models.DecimalField(max_digits=6, decimal_places=2)
+    status = models.CharField(max_length=15, choices=[('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')], default='pending')
+
+    # Internal tracking for save method logic
+    __original_status = None
+    def __init__(self, *args, **kwargs): super().__init__(*args, **kwargs); self.__original_status = self.status
+
+    def total_cost(self):
+        latest_price = DieselPrice.objects.order_by('-effective_date').first()
+        return self.quantity * latest_price.price_per_litre if latest_price else Decimal('0.00')
+
+    def save(self, *args, **kwargs):
+        is_approved_now = self.status == 'approved' and self.__original_status != 'approved'
+        is_rejected_now = self.status == 'rejected' and self.__original_status != 'rejected'
+        cost = Decimal('0.00')
+
+        if is_approved_now:
+            cost = self.total_cost()
+            admin_emails = get_admin_emails()
+
+            # Update Workflow Spending & check budget
+            if self.workflow:
+                wf = self.workflow
+                new_wf_spending = wf.total_spending + cost
+                if wf.total_spending < wf.workflow_budget and new_wf_spending > wf.workflow_budget:
+                    subject = f"Workflow Budget Alert: '{wf.workflow_name}'"
+                    message = f"Workflow '{wf.workflow_name}' on project '{self.project.project_name}' exceeded budget R{wf.workflow_budget}. New spending: R{new_wf_spending}."
+                    if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
+                wf.total_spending = new_wf_spending
+                wf.save(update_fields=['total_spending']) # Update only specific field
+
+            # Update Project Spending & check budget
+            proj = self.project
+            new_proj_spending = proj.total_spending + cost
+            if proj.total_spending < proj.budget and new_proj_spending > proj.budget:
+                subject = f"Project Budget Alert: '{proj.project_name}'"
+                message = f"Project '{proj.project_name}' exceeded budget R{proj.budget}. New spending: R{new_proj_spending}."
+                if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
+            proj.total_spending = new_proj_spending
+            proj.save(update_fields=['total_spending']) # Update only specific field
+
+            # Create Finance Record
+            FinanceRecord.objects.create(
+                project=self.project, workflow=self.workflow, vehicle=self.vehicle,
+                quantity=self.quantity, category='diesel', amount=cost,
+                notes=f'Diesel {self.quantity}L for {self.vehicle}',
+                date=self.date_requested.date() # Use request date
+            )
+
+        super(DieselRequest, self).save(*args, **kwargs) # Save the DieselRequest itself
+
+        # Send manager notification AFTER saving successfully
+        if (is_approved_now or is_rejected_now) and self.manager.email:
+            status_text = self.status.upper()
+            subject_manager = f"Update on Your Diesel Request for {self.project.project_name}"
+            message_manager = f"Hello {self.manager.first_name},\n\nYour diesel request for {self.quantity}L for vehicle {self.vehicle} has been {status_text}."
+            send_mail(subject_manager, message_manager, settings.EMAIL_HOST_USER, [self.manager.email])
+
+        self.__original_status = self.status # Update status tracker
+
+class MaintenanceRequest(models.Model):
+    """Represents a request for vehicle or equipment maintenance."""
+    manager = models.ForeignKey(User, on_delete=models.CASCADE)
+    vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.CASCADE) # Made mandatory
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True)
+    site_location = models.CharField(max_length=255, blank=True) # Made optional
+    description = models.TextField()
+    urgency_type = models.CharField(max_length=25) # Consider choices
+    maintenance_date = models.DateTimeField(default=timezone.now)
+    maintenance_status = models.CharField(max_length=15, choices=[('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')], default='pending')
+    maintenance_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    maintenance_type = models.CharField(max_length=50) # Consider choices
+
+    __original_status = None
+    def __init__(self, *args, **kwargs): super().__init__(*args, **kwargs); self.__original_status = self.maintenance_status
+
+    def save(self, *args, **kwargs):
+        is_approved_now = self.maintenance_status == 'approved' and self.__original_status != 'approved'
+        is_rejected_now = self.maintenance_status == 'rejected' and self.__original_status != 'rejected'
+        cost = self.maintenance_cost
+
+        if is_approved_now:
+            admin_emails = get_admin_emails()
+
+            # Update Workflow Spending & check budget
+            if self.workflow:
+                wf = self.workflow
+                new_wf_spending = wf.total_spending + cost
+                if wf.total_spending < wf.workflow_budget and new_wf_spending > wf.workflow_budget:
+                    subject = f"Workflow Budget Alert: '{wf.workflow_name}'"
+                    message = f"Workflow '{wf.workflow_name}' on project '{self.project.project_name}' exceeded budget R{wf.workflow_budget}. New spending: R{new_wf_spending}."
+                    if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
+                wf.total_spending = new_wf_spending
+                wf.save(update_fields=['total_spending'])
+
+            # Update Project Spending & check budget
+            proj = self.project
+            new_proj_spending = proj.total_spending + cost
+            if proj.total_spending < proj.budget and new_proj_spending > proj.budget:
+                subject = f"Project Budget Alert: '{proj.project_name}'"
+                message = f"Project '{proj.project_name}' exceeded budget R{proj.budget}. New spending: R{new_proj_spending}."
+                if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
+            proj.total_spending = new_proj_spending
+            proj.save(update_fields=['total_spending'])
+
+            # Create Finance Record
+            FinanceRecord.objects.create(
+                project=self.project, workflow=self.workflow, vehicle=self.vehicle,
+                category='maintenance', amount=cost,
+                notes=f'Maintenance ({self.maintenance_type}) for {self.vehicle}',
+                date=self.maintenance_date.date() # Use maintenance date
+            )
+            # Create Service Record
+            ServiceRecord.objects.create(
+                vehicle=self.vehicle, service_date=self.maintenance_date.date(),
+                description=f"{self.maintenance_type}: {self.description}", cost=cost,
+                maintenance_request=self # Link back to this request
+            )
+            # Update vehicle last service date
+            self.vehicle.last_service_date = self.maintenance_date.date()
+            self.vehicle.save(update_fields=['last_service_date'])
+
+        super(MaintenanceRequest, self).save(*args, **kwargs) # Save the MaintenanceRequest itself
+
+        # Send manager notification AFTER saving successfully
+        if (is_approved_now or is_rejected_now) and self.manager.email:
+            status_text = self.maintenance_status.upper()
+            subject_manager = f"Update on Your Maintenance Request for {self.project.project_name}"
+            message_manager = f"Hello {self.manager.first_name},\n\nYour maintenance request for '{self.maintenance_type}' on {self.vehicle} has been {status_text}."
+            send_mail(subject_manager, message_manager, settings.EMAIL_HOST_USER, [self.manager.email])
+
+        self.__original_status = self.maintenance_status
+
+class ServiceRecord(models.Model):
+    """Tracks the maintenance history linked to a MaintenanceRequest."""
+    vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.CASCADE, related_name='service_history')
+    service_date = models.DateField(default=date.today)
+    description = models.TextField()
+    cost = models.DecimalField(max_digits=10, decimal_places=2)
+    # Use OneToOneField for a direct, unique link back to the request
+    maintenance_request = models.OneToOneField(MaintenanceRequest, on_delete=models.CASCADE, related_name='service_record')
+
+    def __str__(self):
+        return f"Service for {self.vehicle} on {self.service_date}"
+
+class LoggedFault(models.Model):
+    """Represents a reported fault or issue on site."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE) # Added project link
+    manager = models.ForeignKey(User, on_delete=models.CASCADE)
+    fault_type = models.CharField(max_length=50) # Increased length, consider choices
+    description = models.TextField()
+    site_location = models.CharField(max_length=255, blank=True)
+    fault_date = models.DateTimeField(default=timezone.now) # Changed from auto_now_add
+    urgency = models.CharField(max_length=50) # Consider choices
+    status = models.CharField(max_length=20, default='reported') # E.g., reported, investigating, resolved
+
+    def __str__(self):
+        project_name_str = self.project.project_name if self.project else "No Project"
+        return f"{self.fault_date.date()} - {self.fault_type} ({project_name_str})"
+
+
+class DailyReport(models.Model):
+    """Daily progress report submitted by a site manager."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='daily_reports')
+    workflow = models.ForeignKey(Workflow, on_delete=models.CASCADE, related_name='daily_reports')
+    manager = models.ForeignKey(SiteManager, on_delete=models.CASCADE, related_name='daily_reports') # Correct link
+    report_date = models.DateField()
+    diesel_requested = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('0.00')) # Provided default
+    problems_encountered = models.TextField(blank=True)
+    milestones = models.TextField(blank=True)
+    is_completed = models.BooleanField(default=False) # For workflow completion trigger
+
+    def __str__(self):
+        return f"Daily Report: {self.project.project_name} - {self.report_date}"
+
+class ProjectDocument(models.Model):
+    """Stores documents related to a project."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='documents')
+    title = models.CharField(max_length=255)
+    file = models.FileField(upload_to='project_documents/') # Needs media storage configured
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    uploaded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+
+    def __str__(self):
+        return f"{self.title} ({self.project.project_name})"
+
+# === FINANCIAL MODELS ===
+
+class FinanceRecord(models.Model):
+    """Central record for all project-related financial transactions."""
+    CATEGORY_CHOICES = [('diesel', 'Diesel'), ('maintenance', 'Maintenance'), ('supplier', 'Supplier Payment'), ('other', 'Other')]
+    project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')    
+    workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')
+    vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.SET_NULL, null=True, blank=True)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True) # E.g., Litres for diesel
+    amount = models.DecimalField(max_digits=12, decimal_places=2) # Changed max_digits
+    date = models.DateField(default=date.today)
+    notes = models.TextField(blank=True)
+
+    class Meta: ordering = ['-date']
+    def __str__(self):
+        project_id_str = self.project.project_name if self.project else "No Project"
+        return f"{self.date} - {project_id_str} - {self.get_category_display()} - R{self.amount}"
+
+
+class Supplier(models.Model):
+    """Represents a supplier, vendor, or subcontractor (replaces Creditor)."""
+    CATEGORY_CHOICES = [('materials', 'Materials Supplier'), ('subcontractor', 'Subcontractor'), ('equipment', 'Equipment Rental'), ('other', 'Other')]
+    name = models.CharField(max_length=255, unique=True)
+    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='materials')
+    contact_person = models.CharField(max_length=255, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    bank_account_number = models.CharField(max_length=50, blank=True)
+    bank_name = models.CharField(max_length=100, blank=True)
+    address = models.TextField(blank=True) # Added address
+
+    def __str__(self):
+        return self.name
+
+class PurchaseOrder(models.Model):
+    """A formal request for goods or services before an invoice."""
+    STATUS_CHOICES = [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('completed', 'Completed')]
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='purchase_orders')
+    workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders')
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT) # Protect supplier from deletion if PO exists
+    request_date = models.DateField(default=date.today)
+    # total_amount will be calculated from line items
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    notes = models.TextField(blank=True)
+
+    @property
+    def total_amount(self):
+        # Ensure items exist before summing
+        items = self.line_items.all()
+        return sum(item.total_price for item in items) if items else Decimal('0.00')
+
+    def __str__(self):
+        supplier_name = self.supplier.name if self.supplier else "No Supplier"
+        project_id_str = self.project.project_name if self.project else "No Project"
+        return f"PO-{self.id} for {project_id_str} to {supplier_name}"
+
+class POLineItem(models.Model):
+    """An individual item within a Purchase Order."""
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='line_items')
+    description = models.CharField(max_length=255)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.00')) # Allow decimal quantities
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    @property
+    def total_price(self):
+        return self.quantity * self.unit_price
+
+# backend-app/api/models.py
+# ... (keep all other models and imports) ...
+
+class Invoice(models.Model):
+    STATUS_CHOICES = [
+        ('unpaid', 'Unpaid'),
+        ('partial_payment', 'Partial Payment'),
+        ('paid', 'Paid'),
+        ('overdue', 'Overdue'),
+        ('disputed', 'Disputed')
+    ]
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name='invoices')
+    project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='invoices')
+    invoice_number = models.CharField(max_length=100, unique=True)
+    invoice_date = models.DateField()
+    due_date = models.DateField()
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    amount_paid = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='unpaid')
+    purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.SET_NULL, null=True, blank=True, related_name='invoices')
+    invoice_file = models.FileField(upload_to='invoices/', blank=True, null=True)
+    payment_date = models.DateField(null=True, blank=True) # Date of *last* payment
+
+    # --- SIMPLIFIED SAVE METHOD ---
+    def save(self, *args, **kwargs):
+        # Automatically update status on any save (except if disputed)
+        if self.status != 'disputed':
+            if self.amount_paid >= self.total_amount:
+                self.status = 'paid'
+            elif self.amount_paid > 0:
+                self.status = 'partial_payment'
+            elif date.today() > self.due_date:
+                self.status = 'overdue'
+            else:
+                self.status = 'unpaid'
+        
+        if self.status == 'disputed' and self.amount_paid >= 0:
+            self.status = 'partial_payment' 
+        
+        # Prevent overpayment
+        if self.amount_paid > self.total_amount:
+            # On payment, this check is done in record_payment
+            # This is a fallback for manual admin edits
+            self.amount_paid = self.total_amount 
+
+        super(Invoice, self).save(*args, **kwargs)
+
+    # --- NEW METHOD TO HANDLE PAYMENTS ---
+    def record_payment(self, payment_amount: Decimal, payment_date: date):
+        """
+        Records a new payment against the invoice.
+        """
+        if payment_amount <= 0:
+            raise ValueError("Payment amount must be positive.")
+            
+        new_total_paid = self.amount_paid + payment_amount
+        
+        if new_total_paid > self.total_amount:
+            # Calculate overpayment or just cap it
+            payment_to_record = self.total_amount - self.amount_paid
+            if payment_to_record <= 0:
+                 raise ValueError("Invoice is already fully paid.")
+            # Record only the amount needed to fully pay the invoice
+            new_total_paid = self.total_amount
+            payment_amount = payment_to_record
+            
+        # 1. Create the FinanceRecord for the *new* payment
+        FinanceRecord.objects.create(
+            project=self.project, 
+            category='supplier',
+            amount=payment_amount, # Record the actual payment amount
+            notes=f'Payment for Invoice {self.invoice_number} from {self.supplier.name}',
+            date=payment_date
+        )
+        
+        # 2. Update the invoice's internal state
+        self.amount_paid = new_total_paid
+        self.payment_date = payment_date
+        
+        # 3. Save (which will trigger status recalculation)
+        self.save()
+        
+        return self # Return self for chaining or response
+
+    def __str__(self):
+        supplier_name = self.supplier.name if self.supplier else "No Supplier"
+        return f"Invoice {self.invoice_number} from {supplier_name}"
+
+
+# === REPORTING MODELS ===
+
+class MonthlyReport(models.Model):
+    """Stores aggregated data for monthly reporting."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    report_month_year = models.DateField() # Store the first day of the month
+    # Key monthly aggregates
+    total_diesel_litres = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    total_diesel_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00')) # Increased digits
+    total_maintenance_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00')) # Increased digits
+    total_supplier_payments = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00')) # Added
+    total_other_costs = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00')) # Added for 'other' FinanceRecords
+    # Counts
+    total_maintenance_requests = models.PositiveIntegerField(default=0)
+    total_logged_faults = models.PositiveIntegerField(default=0)
+    total_daily_reports = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ('project', 'report_month_year') # Ensure only one report per project per month
+        ordering = ['-report_month_year', 'project__project_name']
+
+    def __str__(self):
+        project_id_str = self.project.project_name if self.project else "No Project"
+        return f"Monthly Report: {project_id_str} - {self.report_month_year.strftime('%B %Y')}"
+

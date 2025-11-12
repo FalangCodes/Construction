@@ -1,0 +1,29 @@
+/* frontend-app/src/app/dashboard/admin/maintain-finance/print.css */
+
+/* This hides the printable report by default on the screen */
+@media screen {
+    .print-container {
+        display: none;
+    }
+}
+
+/* This runs only when the user prints the page */
+@media print {
+    /* Hide everything that should not be on the PDF */
+    body * {
+        visibility: hidden;
+    }
+
+    /* Make the print container and its contents visible */
+    .print-container, .print-container * {
+        visibility: visible;
+    }
+
+    /* Position the printable content at the top of the page */
+    .print-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+}

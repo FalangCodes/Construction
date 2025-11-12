@@ -1,0 +1,30 @@
+/* frontend-app/src/app/dashboard/my-requests/MyRequests.css */
+
+.status-pending {
+    color: #ffc107 !important;
+    font-size: 15px;
+    
+}
+
+.status-approved {
+    color: #28a745 !important;
+    font-size: 15px;
+}
+
+.status-rejected {
+    color: #d11e30 !important; 
+    font-size: 15px;
+}
+
+.my-requests-page .card-header h4 {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.my-requests-page {
+  /* Adjust this value to match the height of your navbar */
+  padding-top: 30px; 
+}
+.Requests-heading{
+    margin-top: 10px;
+}

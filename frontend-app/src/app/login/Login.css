@@ -1,0 +1,77 @@
+.login-container {
+  margin-top: 150px;
+}
+
+.login-card {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-width: 400px;
+}
+
+.login-error-message {
+    font-size: 0.9rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 576px) {
+  .login-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 62rem) {
+  .login-img {
+    display: none;
+  }}
+
+  @media (max-width: 1120px) {
+  .login-card{
+    padding: 20px;
+  }
+
+}
+
+.toast {
+  animation: slideDownFade 0.5s ease forwards;
+  z-index: 1055;
+}
+
+@keyframes slideDownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+ @keyframes move {
+      0%, 100% {
+        transform: translateX(-400px);
+      }
+      100% {
+        transform: translateX(0px);
+      }
+    }
+    .login-img {
+      animation: move 8s infinite;
+      animation-iteration-count: 1;
+    }

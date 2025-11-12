@@ -1,0 +1,63 @@
+/* frontend-app/src/app/dashboard/admin/maintain-finance/finance.css */
+.search-print-container .btn {
+    line-height: 1.5; /* Aligns text vertically with the input field */
+}
+.actions-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap; /* Allows items to wrap on smaller screens */
+    gap: 20px; /* Provides spacing between items when they wrap */
+    margin-bottom: 30px;
+}
+
+.filter-buttons {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.search-print-container {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.search-field {
+    min-width: 250px; /* Or adjust as needed */
+}
+
+.section-header {
+    font-weight: 600;
+    color: #238affff;
+    border-left: 4px solid rgb(52, 97, 128);
+    padding-left: 10px;
+    margin-top: 40px;
+    margin-bottom: 15px;
+}
+
+/* Responsive adjustments for smaller screens */
+@media (max-width: 768px) {
+    .actions-toolbar {
+        flex-direction: column;
+        align-items: stretch; /* Stretch items to full width */
+    }
+
+    .filter-buttons {
+        justify-content: center; /* Center filter buttons on small screens */
+        width: 100%;
+    }
+
+    .search-print-container {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .search-field {
+        min-width: 100%;
+    }
+
+    .search-print-container .btn {
+        width: 100%;
+    }
+}
