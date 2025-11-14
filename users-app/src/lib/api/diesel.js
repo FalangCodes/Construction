@@ -1,0 +1,128 @@
+"use server";
+import { cookies } from 'next/headers';
+import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+function getAuthHeader() {
+  const token = cookies().get('authToken')?.value;
+  console.log('Auth token being used in diesel.js:', token);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function fetchDieselRequests() {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
+    cache: "no-store", 
+    headers: getAuthHeader(),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch diesel requests");
+  }
+
+  return res.json();
+}
+
+export async function createDieselRequest(requestData) {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeader(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(requestData),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json();
+    let errorMessage = 'The request could not be processed.'; // Default message
+    if (errorData.detail) {
+      if (Array.isArray(errorData.detail)) {
+        errorMessage = errorData.detail.map(err => `${err.loc.join('.')}: ${err.msg}`).join('; ');
+      } else {
+        errorMessage = errorData.detail;
+      }
+    }
+    throw new Error(errorMessage);
+  }
+
+  return res.json();
+}
+
+export async function approveDieselRequest(requestId) {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/approve/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeader(),
+    },
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.detail || "Failed to approve diesel request");
+  }
+
+  return res.json();
+}
+
+export async function rejectDieselRequest(requestId) {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/reject/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeader(),
+    },
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.detail || "Failed to reject diesel request");
+  }
+
+  return res.json();
+}
+
+export async function fetchLatestDieselPrice() {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/diesel-price/`, {
+    cache: "no-store", 
+    headers: getAuthHeader(),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch diesel price");
+  }
+
+  return res.json();
+}
+
+export async function fetchMyDieselRequests() {
+  const res = await fetch(`${API_BASE_URL}/diesel-requests/my-requests/`, {
+    cache: "no-store",
+    headers: getAuthHeader(),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch your diesel requests");
+  }
+  return res.json();
+}
+
+export async function updateDieselPrice(newPrice) {
+    const res = await fetch(`${API_BASE_URL}/diesel-requests/price`, {
+        method: 'POST',
+        headers: {
+            ...getAuthHeader(),
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ price_per_litre: newPrice }),
+    });
+    if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to update price.');
+    }
+    // Revalidate both the price and the requests list
+    revalidateTag('dieselPrice');
+    revalidateTag('dieselRequests');
+    return res.json();
+}

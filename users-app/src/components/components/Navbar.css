@@ -1,0 +1,25 @@
+.logout-button:hover{
+    background-color: rgb(223, 29, 29);
+    color: rgb(255, 255, 255);
+}
+.modal-header{
+    background-color: rgb(223, 29, 29);
+    color: rgb(255, 255, 255);
+}
+.btn-signout{
+background-color: rgb(223, 29, 29);
+color: rgb(255, 255, 255);
+}
+.btn-signout:hover{
+    border-color: rgb(223, 29, 29);
+}
+.signin-button:hover{
+    background-color: rgb(23, 110, 160);
+    color: white;
+}
+.nav-link:hover {
+    background-color: rgba(20, 77, 131, 0.3);
+    color: white;
+    border-radius: 5px;
+    font: bold;
+}

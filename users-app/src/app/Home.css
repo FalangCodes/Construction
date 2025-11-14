@@ -1,0 +1,94 @@
+html {
+  scroll-behavior: smooth;
+}
+.welcome {
+  background-color: black !important;
+}
+
+
+.carousel-img {
+  height: 680px;
+  object-fit: cover;
+}
+@media (max-width: 992px) {
+  .carousel-img {
+    height: 500px;
+  }
+}
+
+@media (max-width: 576px) {
+  .carousel-img {
+    height: 300px;
+  }
+}
+.about-img {
+  border-radius: 300px;
+  height: 300px;
+  width: 450px;
+}
+.about{
+margin-top: 10px;
+}
+.services{
+  margin-top: 10px;
+}
+
+.images img {
+  width: 300px;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: cover;
+  transition: transform 0.3s ease-in-out;
+  cursor: pointer;
+}
+
+.images img:hover {
+  transform: scale(1.05);
+}
+.bi_icon {
+  background-color: #1551a0;
+  border-radius: 60%;
+  width: 60px;
+  height: 60px;
+  margin-top: 10px;
+}
+
+.icon-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.icon-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 60px;
+  height: 60px;
+  background-color: #1551a0;
+  border-bottom-left-radius: 100%;
+  z-index: 0;
+  transition: all 0.3s ease;
+}
+
+.icon-card:hover {
+  transform: translateY(-20px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  background: #1551a0;
+}
+
+.btn {
+  margin-top: 10px;
+}
+.Contact_us{
+  margin-top: 10px;
+}
+.list-group-item{
+  background-color: transparent;
+}
+.FAQs{
+  margin-top: 10px;
+}

@@ -1,0 +1,49 @@
+.gallery-container {
+  padding-top: 100px;
+  padding-inline: 40px;
+  display: flex;
+  justify-content: center;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px; /* reduced space between images */
+  width: 100%;
+  max-width: 1200px; /* keeps layout centered and neat */
+  justify-items: center;
+}
+
+.gallery img {
+  width: 95%; /* increased size */
+  height: 250px; /* slightly taller */
+  object-fit: cover;
+  border-radius: 10px;
+  transition: transform 0.3s ease-in-out;
+}
+
+.gallery img:hover {
+  transform: scale(1.05);
+}
+
+/* Responsive Design */
+@media (max-width: 900px) {
+  .gallery {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .gallery img {
+    height: 220px;
+  }
+}
+
+@media (max-width: 600px) {
+  .gallery {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .gallery img {
+    width: 100%;
+    height: 200px;
+  }
+}

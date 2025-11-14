@@ -1,6 +1,7 @@
 from ninja import Schema
 from datetime import date
 from typing import Optional
+from decimal import Decimal
 
 class DieselRequestOut(Schema):
     id: int
@@ -11,11 +12,17 @@ class DieselRequestOut(Schema):
     price: float       
     total: float        
     status: str         
+    price_per_litre_at_approval: Optional[float] = None 
+    total_cost_at_approval: Optional[float] = None   
+    current_total_cost: float
 
 class DieselRequestCreateSchema(Schema):
     workflow_id: Optional[int] = None
     vehicle_id: str
     quantity: float
+
+class DieselPriceUpdateSchema(Schema):
+    price_per_litre: Decimal
 
 class DieselRequestSchema(Schema):
     id: int

@@ -1,0 +1,65 @@
+"use server";
+import { cookies } from 'next/headers';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+function getAuthHeader() {
+  const token = cookies().get('authToken')?.value;
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+/**
+ * Fetches all quote submissions for the admin dashboard.
+ */
+export async function submitQuote(formData) {
+    const res = await fetch(`${API_BASE_URL}/quotes/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData),
+    });
+
+    if (!res.ok) {
+        // Provide a more specific error message if available
+        const errorMessage = errorBody.detail || "An unexpected error occurred. Please try again.";
+        throw new Error(errorMessage);
+    }
+
+    return res.json();
+}
+
+export async function fetchQuotes() {
+  const res = await fetch(`${API_BASE_URL}/quotes/`, {
+    cache: "no-store",
+    headers: getAuthHeader(),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to fetch quotes.");
+  }
+  return res.json();
+}
+
+/**
+ * Updates the status of a specific quote.
+ * @param {number} quoteId - The ID of the quote to update.
+ * @param {string} status - The new status (e.g., 'approved', 'declined').
+ */
+export async function updateQuoteStatus(quoteId, status) {
+  const res = await fetch(`${API_BASE_URL}/quotes/${quoteId}`, {
+    method: 'PATCH',
+    headers: getAuthHeader(),
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) {
+    const errorBody = await res.json();
+    throw new Error(errorBody.detail || "Failed to update quote status.");
+  }
+  return res.json();
+}

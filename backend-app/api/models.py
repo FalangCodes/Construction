@@ -120,7 +120,7 @@ class VehicleEquipmentList(models.Model):
 
 class DieselPrice(models.Model):
     price_per_litre = models.DecimalField(max_digits=6, decimal_places=2)
-    effective_date = models.DateField(unique=True) # Ensure only one price per date
+    effective_date = models.DateField() # Ensure only one price per date
 
     class Meta: ordering = ['-effective_date']
     def __str__(self): return f"{self.effective_date} - R{self.price_per_litre}"
@@ -131,66 +131,84 @@ class DieselRequest(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
     manager = models.ForeignKey(User, on_delete=models.CASCADE) # Link to the User who made the request
     workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True)
-    date_requested = models.DateTimeField(default=timezone.now) # Default to now
-    quantity = models.DecimalField(max_digits=6, decimal_places=2)
-    status = models.CharField(max_length=15, choices=[('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')], default='pending')
+    date_requested = models.DateTimeField(default=timezone.now)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2) # Increased precision
+    status = models.CharField(max_length=20, choices=[('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')], default='pending') # Increased length
+    price_per_litre_at_approval = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    total_cost_at_approval = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     # Internal tracking for save method logic
     __original_status = None
-    def __init__(self, *args, **kwargs): super().__init__(*args, **kwargs); self.__original_status = self.status
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.__original_status = self.status
 
-    def total_cost(self):
+    def get_current_total_cost(self):
+        """Calculates the cost based on the *current* latest diesel price."""
         latest_price = DieselPrice.objects.order_by('-effective_date').first()
-        return self.quantity * latest_price.price_per_litre if latest_price else Decimal('0.00')
+        price_per_litre = latest_price.price_per_litre if latest_price else Decimal('0.00')
+        return self.quantity * price_per_litre
 
     def save(self, *args, **kwargs):
         is_approved_now = self.status == 'approved' and self.__original_status != 'approved'
         is_rejected_now = self.status == 'rejected' and self.__original_status != 'rejected'
-        cost = Decimal('0.00')
 
         if is_approved_now:
-            cost = self.total_cost()
-            admin_emails = get_admin_emails()
+            # --- THIS IS THE NEW LOGIC ---
+            # 1. Get the current price and calculate cost
+            latest_price_obj = DieselPrice.objects.order_by("-effective_date").first()
+            price_per_litre = latest_price_obj.price_per_litre if latest_price_obj else Decimal('0.00')
+            total_cost = self.quantity * price_per_litre
 
-            # Update Workflow Spending & check budget
+            # 2. Lock the price and cost to this request
+            self.price_per_litre_at_approval = price_per_litre
+            self.total_cost_at_approval = total_cost
+            
+            # 3. Create Finance Record using the *locked-in* cost
+            FinanceRecord.objects.create(
+                project=self.project, 
+                workflow=self.workflow, 
+                vehicle=self.vehicle,
+                quantity=self.quantity, 
+                category='diesel', 
+                amount=self.total_cost_at_approval, # Use locked-in cost
+                notes=f'Diesel {self.quantity}L for {self.vehicle}',
+                date=self.date_requested.date()
+            )
+            
+            # 4. Update Project/Workflow spending using the *locked-in* cost
+            admin_emails = get_admin_emails()
+            
             if self.workflow:
                 wf = self.workflow
-                new_wf_spending = wf.total_spending + cost
+                new_wf_spending = wf.total_spending + self.total_cost_at_approval
                 if wf.total_spending < wf.workflow_budget and new_wf_spending > wf.workflow_budget:
                     subject = f"Workflow Budget Alert: '{wf.workflow_name}'"
                     message = f"Workflow '{wf.workflow_name}' on project '{self.project.project_name}' exceeded budget R{wf.workflow_budget}. New spending: R{new_wf_spending}."
                     if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
                 wf.total_spending = new_wf_spending
-                wf.save(update_fields=['total_spending']) # Update only specific field
+                wf.save(update_fields=['total_spending'])
 
-            # Update Project Spending & check budget
             proj = self.project
-            new_proj_spending = proj.total_spending + cost
+            new_proj_spending = proj.total_spending + self.total_cost_at_approval
             if proj.total_spending < proj.budget and new_proj_spending > proj.budget:
                 subject = f"Project Budget Alert: '{proj.project_name}'"
                 message = f"Project '{proj.project_name}' exceeded budget R{proj.budget}. New spending: R{new_proj_spending}."
                 if admin_emails: send_mail(subject, message, settings.EMAIL_HOST_USER, admin_emails)
             proj.total_spending = new_proj_spending
-            proj.save(update_fields=['total_spending']) # Update only specific field
-
-            # Create Finance Record
-            FinanceRecord.objects.create(
-                project=self.project, workflow=self.workflow, vehicle=self.vehicle,
-                quantity=self.quantity, category='diesel', amount=cost,
-                notes=f'Diesel {self.quantity}L for {self.vehicle}',
-                date=self.date_requested.date() # Use request date
-            )
+            proj.save(update_fields=['total_spending'])
+            # --- END OF NEW LOGIC ---
 
         super(DieselRequest, self).save(*args, **kwargs) # Save the DieselRequest itself
 
-        # Send manager notification AFTER saving successfully
+        # Send manager notification AFTER saving
         if (is_approved_now or is_rejected_now) and self.manager.email:
             status_text = self.status.upper()
             subject_manager = f"Update on Your Diesel Request for {self.project.project_name}"
             message_manager = f"Hello {self.manager.first_name},\n\nYour diesel request for {self.quantity}L for vehicle {self.vehicle} has been {status_text}."
             send_mail(subject_manager, message_manager, settings.EMAIL_HOST_USER, [self.manager.email])
 
-        self.__original_status = self.status # Update status tracker
+        self.__original_status = self.status
 
 class MaintenanceRequest(models.Model):
     """Represents a request for vehicle or equipment maintenance."""

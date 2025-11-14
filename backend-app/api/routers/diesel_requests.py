@@ -2,7 +2,7 @@ from typing import List
 from ninja import Router
 from ..security import GlobalAuth
 from ..models import DieselRequest, DieselPrice, FinanceRecord, VehicleEquipmentList, SiteManager, Workflow
-from ..schemas.diesel import DieselRequestCreateSchema, DieselRequestOut, DieselRequestSchema, DieselPriceSchema
+from ..schemas.diesel import DieselPriceUpdateSchema, DieselRequestCreateSchema, DieselRequestOut, DieselRequestSchema, DieselPriceSchema
 from django.shortcuts import get_object_or_404
 from django.db import transaction # 1. Import transaction
 from ..signals import expense_approved # 2. Import our custom signal
@@ -10,6 +10,21 @@ from datetime import date
 from collections import defaultdict
 
 diesel_router = Router(tags=["Diesel Requests"], auth=GlobalAuth())
+
+@diesel_router.post("/price", response=DieselPriceSchema)
+def update_diesel_price(request, payload: DieselPriceUpdateSchema):
+    """
+    Creates a new DieselPrice entry, effectively updating the current price.
+    """
+    # Check if user is admin (add this if you have role checks)
+    # if not request.user.is_staff:
+    #     return 403, {"message": "You do not have permission to update the diesel price."}
+        
+    new_price = DieselPrice.objects.create(
+        price_per_litre=payload.price_per_litre,
+        effective_date=date.today()
+    )
+    return new_price
 
 @diesel_router.get("/my-requests/", response=List[DieselRequestOut])
 def list_my_diesel_requests(request):
@@ -69,24 +84,22 @@ def list_diesel_requests(request):
 
     # --- MODIFIED LOGIC: Prepare the final list ---
     items: list[DieselRequestOut] = []
-    # The data is no longer grouped here, but the frontend will receive a flat list.
-    # We will handle grouping on the frontend. This is a simpler change that avoids
-    # complex backend schema modifications.
     for r in qs:
-        vehicle_label = str(r.vehicle) if r.vehicle else "N/A"
-        project_label = str(r.project) if r.project else "N/A"
-        total_cost = float(r.quantity) * price_per_litre
-
+        current_total = r.quantity * latest_price
+        
         items.append(
             DieselRequestOut(
                 id=r.id,
                 date=r.date_requested,
-                vehicle=vehicle_label,
-                project=project_label,
+                vehicle=str(r.vehicle),
+                project=str(r.project),
                 quantity=float(r.quantity),
-                price=price_per_litre,
-                total=total_cost,
                 status=r.status.title(),
+                
+                # --- ADD NEW FIELDS TO RESPONSE ---
+                price_per_litre_at_approval=float(r.price_per_litre_at_approval) if r.price_per_litre_at_approval else None,
+                total_cost_at_approval=float(r.total_cost_at_approval) if r.total_cost_at_approval else None,
+                current_total_cost=float(current_total)
             )
         )
     return items

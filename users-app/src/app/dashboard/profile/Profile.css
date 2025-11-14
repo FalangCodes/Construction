@@ -1,0 +1,22 @@
+.initials-avatar {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    font-weight: bold;
+    margin: 0 auto;
+    top: 20px;
+}
+@media (max-width: 800px) {
+  .edit-button{
+   width: 155px;
+   margin-bottom: 10px;
+}
+  .profile-buttons{
+ margin-left: 25px;
+}
+}
