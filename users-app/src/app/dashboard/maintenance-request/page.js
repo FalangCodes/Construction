@@ -33,8 +33,8 @@ const MaintenanceRequestPage = () => {
 
                 if (projectData) {
                     const [vehiclesData, workflowsData] = await Promise.all([
-                        fetchVehicles(projectData.project_id),
-                        fetchProjectWorkflows(projectData.project_id)
+                        fetchVehicles(projectData.project_name),
+                        fetchProjectWorkflows(projectData.project_name)
                     ]);
                     setVehicles(vehiclesData);
                     setWorkflows(workflowsData);
@@ -119,7 +119,7 @@ const MaintenanceRequestPage = () => {
             <form onSubmit={handleSubmit} className="maintenance-request-form" noValidate>
                 <div className="form-group">
                     <label htmlFor="project">Project</label>
-                    <input type="text" id="project" value={myProject.project_id} className="form-control" disabled />
+                    <input type="text" id="project" value={myProject.project_name} className="form-control" disabled />
                 </div>
 
                 {/* --- 4. ADD THE NEW WORKFLOW DROPDOWN --- */}

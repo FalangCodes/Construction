@@ -45,59 +45,7 @@ export default function Navbar() {
             <span className="navbar-brand fw-bold ms-2">BBT GROUP</span>
           </Link>
 
-          {!isDashboard && (
-            <button
-              className="navbar-toggler"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#navbarSupportedContent"
-              aria-controls="navbarSupportedContent"
-              aria-expanded="false"
-              aria-label="Toggle navigation"
-            >
-              <span className="navbar-toggler-icon"></span>
-            </button>
-          )}
-
-          <div className="collapse navbar-collapse" id="navbarSupportedContent">
-            {!isDashboard && (
-              <>
-                <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-                  <li className="nav-item">
-                    <Link href="/#about" className="nav-link fw-bold">About</Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link href="/#services" className="nav-link fw-bold">Services</Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link href="/#gallery" className="nav-link fw-bold">Gallery</Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link href="/#FAQs" className="nav-link fw-bold">FAQs</Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link href="/#Contact_us" className="nav-link fw-bold">Contact</Link>
-                  </li>
-                </ul>
-
-                {pathname === "/" && (
-                  <div className="d-lg-none mt-3">
-                    <Link href="/login" className="w-100">
-                      <button className="signin-button btn w-100" type="button" style={{ borderColor: 'rgb(23, 110, 160)' }}>Admin SignIn</button>
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {!isDashboard && pathname === "/" && (
-            <div className="d-none d-lg-flex">
-              <Link href="/login">
-                <button className="signin-button btn" type="button" style={{ borderColor: 'rgb(23, 110, 160)' }}>Admin SignIn</button>
-              </Link>
-            </div>
-          )}
+      
 
           {isDashboard && (
             <button

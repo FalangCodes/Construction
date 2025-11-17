@@ -1,8 +1,7 @@
 // 'use client';
 import styles from "./page.module.css";
-import HomePage from "./Home";
 import Navbar from "../components/components/Navbar";
-import Footer from "../components/components/Footer";
+import Login from "./login/page";
 
 
 export default function Home() {
@@ -11,9 +10,8 @@ export default function Home() {
     
       <Navbar />
      <div style={{marginTop: "2rem"}}>
-      <HomePage/>
+      <Login/>
      </div>
-      <Footer />
     </div>
   );
 }

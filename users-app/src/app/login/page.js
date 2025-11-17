@@ -19,7 +19,6 @@ export default function Login() {
     const formRef = useRef(null);
     const router = useRouter();
     const loginUrl = "/api/login";
-
     // This effect runs once on component mount to check the lockout status
     useEffect(() => {
         const checkLockoutStatus = () => {

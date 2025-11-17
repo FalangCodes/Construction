@@ -7,12 +7,12 @@ from ..security import GlobalAuth
 
 workflow_router = Router(tags=["Workflows"], auth=GlobalAuth())
 
-@workflow_router.get("/project-workflows/{project_id}/", response=List[WorkflowDropdownSchema])
-def list_workflows_for_project(request, project_id: str):
+@workflow_router.get("/project-workflows/{project_name}/", response=List[WorkflowDropdownSchema])
+def list_workflows_for_project(request, project_name: str):
     """
     Get a list of all workflows for a specific project, formatted for dropdowns.
     """
-    workflows = Workflow.objects.filter(project__project_id=project_id)
+    workflows = Workflow.objects.filter(project__project_name=project_name)
     return [{"id": wf.id, "workflow_name": wf.workflow_name} for wf in workflows]
 
 @workflow_router.get("/", response=List[WorkflowSchema]) # Added response schema

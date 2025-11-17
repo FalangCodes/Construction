@@ -5,7 +5,7 @@ import Navbar from "../../components/components/Navbar";
 import "./Login.css";
 
 const LOCKOUT_DURATION_MINUTES = 15;
-const FAILURE_LIMIT = 5;
+const FAILURE_LIMIT = 10;
 
 export default function Login() {
     const [error, setError] = useState('');
@@ -18,9 +18,7 @@ export default function Login() {
     const errorToastRef = useRef(null);
     const formRef = useRef(null);
     const router = useRouter();
-    const loginUrl = "/api/login";
-
-    // This effect runs once on component mount to check the lockout status
+    const loginUrl = "/api/login";   
     useEffect(() => {
         const checkLockoutStatus = () => {
             const lockoutUntil = localStorage.getItem('lockoutUntil');
@@ -147,7 +145,7 @@ export default function Login() {
                     </div>
                     <div className="col-12 col-md-12 col-lg-5 d-flex justify-content-center">
                         <div className="login-card w-100">
-                            <h3 className="mb-4 text-center">Sign in</h3>
+                            <h3 className="mb-4 text-center">Admin Only Portal</h3>
                             <form ref={formRef} className="needs-validation" noValidate onSubmit={handleSignIn}>
                                 <div className="mb-3">
                                     <label htmlFor="email" className="form-label">Email:</label>

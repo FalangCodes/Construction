@@ -14,9 +14,9 @@ function getAuthHeader() {
   };
 }
 
-export async function fetchProjectWorkflows(projectId) {
-  if (!projectId) return []; 
-  const res = await fetch(`${API_BASE_URL}/workflows/project-workflows/${projectId}/`, {
+export async function fetchProjectWorkflows(project_name) {
+  if (!project_name) return []; 
+  const res = await fetch(`${API_BASE_URL}/workflows/project-workflows/${project_name}/`, {
     cache: "no-store",
     headers: getAuthHeader(),
   });

@@ -18,7 +18,7 @@ export default function MaintainAccountsPage() {
         manager_email: '',
         password: '',
         manager_id: '',
-        project_id: ''
+        project_name: ''
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [feedback, setFeedback] = useState('');
@@ -92,7 +92,7 @@ export default function MaintainAccountsPage() {
             password: '',
             confirmPassword: '',
             manager_id: '',
-            project_id: ''
+            project_name: ''
         });
         setFeedback('');
         setShowCreateModal(true);
@@ -113,8 +113,8 @@ export default function MaintainAccountsPage() {
         setFeedback('');
         try {
             const { confirmPassword, ...accountData } = newUser;
-            if (accountData.project_id === '') {
-                accountData.project_id = null;
+            if (accountData.project_name === '') {
+                accountData.project_name = null;
             }
             await createSiteManager(accountData);
             setFeedback('Account created successfully!');
@@ -256,11 +256,11 @@ export default function MaintainAccountsPage() {
                                         </div>
                                         <div className="col-md-6 mb-3">
                                             <label className="form-label">Assign Project (Optional)</label>
-                                            <select className="form-select" name="project_id" value={newUser.project_id} onChange={handleCreateChange}>
+                                            <select className="form-select" name="project_name" value={newUser.project_name} onChange={handleCreateChange}>
                                                 <option value="">-- Unassigned --</option>
                                                 {projects?.map(p => (
-                                                    <option key={p.project_id} value={p.project_id}>
-                                                        {p.project_id}
+                                                    <option key={p.project_id} value={p.project_name}>
+                                                        {p.project_name}
                                                     </option>
                                                 ))}
                                             </select>

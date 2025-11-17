@@ -24,30 +24,65 @@ export async function fetchDieselRequests() {
   return res.json();
 }
 
+// frontend-app/src/lib/api/diesel.js
+// ... imports ...
+
 export async function createDieselRequest(requestData) {
-  const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
-    method: 'POST',
-    headers: {
-      ...getAuthHeader(),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(requestData),
-  });
+  const url = `${API_BASE_URL}/diesel-requests/`; // Note: Ensure trailing slash matches backend expectations
 
-  if (!res.ok) {
-    const errorData = await res.json();
-    let errorMessage = 'The request could not be processed.'; // Default message
-    if (errorData.detail) {
-      if (Array.isArray(errorData.detail)) {
-        errorMessage = errorData.detail.map(err => `${err.loc.join('.')}: ${err.msg}`).join('; ');
-      } else {
-        errorMessage = errorData.detail;
+  console.group("🚀 API Call: createDieselRequest");
+  console.log("Target URL:", url);
+  console.log("Payload being sent:", requestData);
+  console.log("Auth Token Present:", !!cookies().get('authToken')?.value);
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        ...getAuthHeader(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestData),
+    });
+
+    console.log("Response Status:", res.status);
+
+    if (!res.ok) {
+      // Clone response to read text if JSON parsing fails
+      const errorText = await res.text(); 
+      let errorData;
+      try {
+          errorData = JSON.parse(errorText);
+          console.error("❌ Server JSON Error:", errorData);
+      } catch (e) {
+          console.error("❌ Server Raw Text Error:", errorText);
       }
+      
+      console.groupEnd();
+      
+      // Try to extract a meaningful message
+      let errorMessage = 'The request could not be processed.';
+      if (errorData?.detail) {
+         errorMessage = Array.isArray(errorData.detail) 
+            ? errorData.detail.map(err => `${err.loc.join('.')}: ${err.msg}`).join('; ')
+            : errorData.detail;
+      } else if (errorData?.message) {
+          errorMessage = errorData.message;
+      }
+      
+      throw new Error(errorMessage);
     }
-    throw new Error(errorMessage);
-  }
 
-  return res.json();
+    const data = await res.json();
+    console.log("✅ Success Response:", data);
+    console.groupEnd();
+    return data;
+
+  } catch (error) {
+    console.error("💥 Network/Fetch Error:", error);
+    console.groupEnd();
+    throw error;
+  }
 }
 
 export async function approveDieselRequest(requestId) {

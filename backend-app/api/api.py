@@ -1,6 +1,6 @@
 from ninja_extra import NinjaExtraAPI
 from ninja_jwt.controller import NinjaJWTDefaultController
-from .routers.auth import AuthController
+from .routers.auth import AuthController, AdminAuthController
 from .routers.projects import project_router
 from .routers.site_managers import SiteManager_router
 from .routers.workflows import workflow_router
@@ -22,7 +22,8 @@ from .routers.purchase_orders import purchase_orders_router
 
 api = NinjaExtraAPI()
 api.register_controllers(NinjaJWTDefaultController) 
-api.register_controllers(AuthController) 
+api.register_controllers(AuthController) # Registers at /auth
+api.register_controllers(AdminAuthController)
 
 api.add_router("/projects", project_router)
 api.add_router("/site-managers", SiteManager_router)
