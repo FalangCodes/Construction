@@ -12,8 +12,8 @@ from django.utils import timezone
 # Helper function (still useful for notifications)
 def get_admin_emails():
     """A helper function to get all admin emails."""
-    # Using is_staff=True ensures you get admins/superusers
-    return list(User.objects.filter(is_staff=True, email__isnull=False, email__ne='').values_list('email', flat=True))
+    # Change: Use .exclude(email='') instead of email__ne=''
+    return list(User.objects.filter(is_staff=True, email__isnull=False).exclude(email='').values_list('email', flat=True))
 
 # === CLIENT & PROJECT MODELS ===
 

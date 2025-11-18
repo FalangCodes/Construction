@@ -36,7 +36,7 @@ const DieselRequestPage = () => {
                     ]);
                     
                     // Filter vehicles for this project
-                    const projectVehicles = allVehicles.filter(v => v.assigned_project_name === projectData.project_name);
+                    const projectVehicles = allVehicles.filter(v => v.assigned_project_id === projectData.project_name);
                     setVehicles(projectVehicles);
                     
                     setWorkflows(workflowsData);

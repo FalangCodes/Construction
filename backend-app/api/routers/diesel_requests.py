@@ -103,7 +103,6 @@ def create_diesel_request(request, payload: DieselRequestCreateSchema):
             workflow_instance = get_object_or_404(Workflow, id=payload.workflow_id)
 
         # Create the request
-        # Fix: Removed 'vehicle_equipment_type' as it's likely removed from model or redundant
         diesel_request = DieselRequest.objects.create(
             project=site_manager.project,
             vehicle=vehicle_instance,
@@ -116,13 +115,17 @@ def create_diesel_request(request, payload: DieselRequestCreateSchema):
         # Calculate estimated cost for the response
         latest_price_obj = DieselPrice.objects.order_by("-effective_date").first()
         latest_price = latest_price_obj.price_per_litre if latest_price_obj else Decimal('0.00')
-        total_cost = diesel_request.quantity * latest_price
+        
+        # --- FIX: Convert quantity to Decimal for the calculation ---
+        # Use str() to ensure safe float conversion
+        total_cost = Decimal(str(diesel_request.quantity)) * latest_price
+        # -----------------------------------------------------------
 
         return 201, DieselRequestOut(
             id=diesel_request.id,
             date=diesel_request.date_requested,
             vehicle=str(diesel_request.vehicle),
-            project=diesel_request.project.project_name, # Fix: Use project_name
+            project=diesel_request.project.project_name,
             quantity=float(diesel_request.quantity),
             status=diesel_request.status.title(),
             current_total_cost=float(total_cost)
@@ -135,7 +138,6 @@ def create_diesel_request(request, payload: DieselRequestCreateSchema):
     except Workflow.DoesNotExist:
         return 404, {"message": "Workflow not found."}
     except Exception as e:
-        # This will now catch fewer specific errors since we fixed the field names
         return 400, {"message": f"An error occurred: {e}"}
 
 @diesel_router.post("/{request_id}/approve/", response=DieselRequestSchema)
