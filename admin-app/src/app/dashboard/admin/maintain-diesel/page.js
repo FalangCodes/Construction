@@ -134,14 +134,20 @@ export default function MaintainDieselPage() {
                                 </thead>
                                 <tbody>
                                     {groupedAndFilteredRequests[month].map((request) => {
-                                        const totalCost = request.quantity * latestPrice;
+                                        const displayCost = (request.status === 'Approved' && request.total_cost_at_approval)
+                                        ? request.total_cost_at_approval
+                                        : request.quantity * latestPrice;
                                         return (
                                             <tr key={request.id}>
-                                                <td>{request.date}</td>
+                                                <td>{new Date(request.date).toLocaleDateString('en-ZA')}
+                                                    <br />
+                                                    <small className="text-muted">
+                                                        {new Date(request.date).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}
+                                                    </small></td>
                                                 <td>{request.project}</td>
                                                 <td>{request.vehicle}</td>
                                                 <td>{request.quantity}</td>
-                                                <td>R {totalCost.toFixed(2)}</td>
+                                                <td>R {displayCost.toFixed(2)}</td>
                                                 <td>
                                                     <span className={`fw-semibold ${request.status === 'Approved' ? 'text-success' : request.status === 'Rejected' ? 'text-danger' : 'text-warning'}`}>
                                                         {request.status}

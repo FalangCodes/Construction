@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import './print-styles.css';
 
-// --- UPDATED to accept 'financeData' prop ---
 const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) => {
 
     const companyDetails = {
@@ -16,28 +15,30 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
         return isNaN(num) ? 'R 0.00' : new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(num);
     };
 
-    // --- FIX: Provide fallback empty arrays and filter *inside* useMemo ---
     const financialSummary = useMemo(() => {
-        // Use (financeData || []) to prevent .filter/.reduce errors
         const records = financeData || [];
         
-        // Filter records inside useMemo
+        // 1. Filter ALL categories
         const dieselRecords = records.filter(r => r.category === 'diesel');
         const maintenanceRecords = records.filter(r => r.category === 'maintenance');
-        // Use 'supplier' for creditors
         const supplierRecords = records.filter(r => r.category === 'supplier'); 
+        // --- NEW: Capture Other/Labour records ---
+        const otherRecords = records.filter(r => r.category === 'other');
 
+        // 2. Calculate Totals
         const dieselTotal = dieselRecords.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
         const maintenanceTotal = maintenanceRecords.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
         const creditorsTotal = supplierRecords.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
-        const totalSpending = dieselTotal + maintenanceTotal + creditorsTotal;
+        // --- NEW: Calculate Other Total ---
+        const otherTotal = otherRecords.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
 
-        // Re-calculate project spending from the records
+        // 3. Grand Total
+        const totalSpending = dieselTotal + maintenanceTotal + creditorsTotal + otherTotal;
+
+        // 4. Project Spending Map
         const projectSpendingMap = records.reduce((acc, p) => {
             const project = p.project_name || "Unassigned";
-            if (!acc[project]) {
-                acc[project] = 0;
-            }
+            if (!acc[project]) acc[project] = 0;
             acc[project] += parseFloat(p.amount || 0);
             return acc;
         }, {});
@@ -49,36 +50,40 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
             dieselTotal,
             maintenanceTotal,
             creditorsTotal,
+            otherTotal, // Return this
             topProject: topProjectName ? { name: topProjectName, amount: projectSpendingMap[topProjectName] } : null,
+            
+            // Calculate Percentages (avoid divide by zero)
             dieselPercentage: totalSpending > 0 ? (dieselTotal / totalSpending) * 100 : 0,
             maintenancePercentage: totalSpending > 0 ? (maintenanceTotal / totalSpending) * 100 : 0,
             creditorsPercentage: totalSpending > 0 ? (creditorsTotal / totalSpending) * 100 : 0,
-            // Pass the filtered records to be used in the JSX
+            otherPercentage: totalSpending > 0 ? (otherTotal / totalSpending) * 100 : 0, // New %
+
             dieselRecords,
             maintenanceRecords,
             supplierRecords,
-            // Re-calculate projectFinance for the budget table
+            otherRecords, // Return this
+
             projectFinance: Object.entries(projectSpendingMap).map(([name, spent]) => ({
                  project: name,
                  spent: spent,
-                 // Note: Budget data is not available here, so we show 0
                  budget: 0 
             }))
         };
-    }, [financeData]); // Only depends on financeData now
+    }, [financeData]);
 
-
-    // --- Destructure calculated values from financialSummary ---
     const {
         dieselRecords,
         maintenanceRecords,
         supplierRecords,
+        otherRecords,
         projectFinance
     } = financialSummary;
 
     return (
         <div ref={ref} className="printable-report print-container">
             <header className="report-header">
+                {/* Ensure this logo path is correct for your public folder */}
                 <img src="/images/bbt_logo.png" alt="BBT Group Logo" className="report-logo" />
                 <div className="company-details">
                     <h1>{companyDetails.name}</h1>
@@ -107,36 +112,56 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
                                 <p>{financialSummary.topProject.name}</p>
                             </div>
                         )}
+                        
                         <div className="summary-card full-span">
                             <h4>Spending Breakdown</h4>
                             <div className="bar-chart">
-                                <div className="bar-item">
-                                    <span className="bar-label">Diesel</span>
-                                    <div className="bar-wrapper">
-                                        <div className="bar" style={{ width: `${financialSummary.dieselPercentage}%`, backgroundColor: '#007bff' }}></div>
+                                {/* Diesel */}
+                                {financialSummary.dieselPercentage > 0 && (
+                                    <div className="bar-item">
+                                        <span className="bar-label">Diesel</span>
+                                        <div className="bar-wrapper">
+                                            <div className="bar" style={{ width: `${financialSummary.dieselPercentage}%`, backgroundColor: '#007bff' }}></div>
+                                        </div>
+                                        <span className="bar-value">{financialSummary.dieselPercentage.toFixed(1)}%</span>
                                     </div>
-                                    <span className="bar-value">{financialSummary.dieselPercentage.toFixed(1)}%</span>
-                                </div>
-                                <div className="bar-item">
-                                    <span className="bar-label">Maintenance</span>
-                                    <div className="bar-wrapper">
-                                        <div className="bar" style={{ width: `${financialSummary.maintenancePercentage}%`, backgroundColor: '#28a745' }}></div>
+                                )}
+                                {/* Maintenance */}
+                                {financialSummary.maintenancePercentage > 0 && (
+                                    <div className="bar-item">
+                                        <span className="bar-label">Maint.</span>
+                                        <div className="bar-wrapper">
+                                            <div className="bar" style={{ width: `${financialSummary.maintenancePercentage}%`, backgroundColor: '#28a745' }}></div>
+                                        </div>
+                                        <span className="bar-value">{financialSummary.maintenancePercentage.toFixed(1)}%</span>
                                     </div>
-                                    <span className="bar-value">{financialSummary.maintenancePercentage.toFixed(1)}%</span>
-                                </div>
-                                 <div className="bar-item">
-                                    <span className="bar-label">Supplier</span>
-                                    <div className="bar-wrapper">
-                                        <div className="bar" style={{ width: `${financialSummary.creditorsPercentage}%`, backgroundColor: '#ffc107' }}></div>
+                                )}
+                                {/* Suppliers */}
+                                {financialSummary.creditorsPercentage > 0 && (
+                                    <div className="bar-item">
+                                        <span className="bar-label">Supplier</span>
+                                        <div className="bar-wrapper">
+                                            <div className="bar" style={{ width: `${financialSummary.creditorsPercentage}%`, backgroundColor: '#ffc107' }}></div>
+                                        </div>
+                                        <span className="bar-value">{financialSummary.creditorsPercentage.toFixed(1)}%</span>
                                     </div>
-                                    <span className="bar-value">{financialSummary.creditorsPercentage.toFixed(1)}%</span>
-                                </div>
+                                )}
+                                {/* --- NEW: Other/Labour Bar --- */}
+                                {financialSummary.otherPercentage > 0 && (
+                                    <div className="bar-item">
+                                        <span className="bar-label">Other/Wages</span>
+                                        <div className="bar-wrapper">
+                                            <div className="bar" style={{ width: `${financialSummary.otherPercentage}%`, backgroundColor: '#6f42c1' }}></div>
+                                        </div>
+                                        <span className="bar-value">{financialSummary.otherPercentage.toFixed(1)}%</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Project Budgets Section (Now Spending Summary) */}
+                {/* Project Spending Summaries */}
                 <div className="report-section">
                     <h3>Project Spending Summaries</h3>
                     <table className="details-table full-width">
@@ -157,9 +182,8 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
                     </table>
                 </div>
 
-                {/* --- UPDATED: Use filtered lists from financialSummary --- */}
-                
-                {(filter === 'All' || filter === 'Diesel') && (
+                {/* --- Diesel Table --- */}
+                {(filter === 'All' || filter === 'Diesel') && dieselRecords.length > 0 && (
                     <div className="report-section">
                         <h3>Diesel Expenses</h3>
                         <table className="details-table full-width">
@@ -187,7 +211,8 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
                     </div>
                 )}
 
-                {(filter === 'All' || filter === 'Maintenance') && (
+                {/* --- Maintenance Table --- */}
+                {(filter === 'All' || filter === 'Maintenance') && maintenanceRecords.length > 0 && (
                     <div className="report-section">
                         <h3>Maintenance Expenses</h3>
                         <table className="details-table full-width">
@@ -215,7 +240,8 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
                     </div>
                 )}
 
-                {(filter === 'All' || filter === 'Creditors') && (
+                {/* --- Supplier Table --- */}
+                {(filter === 'All' || filter === 'Creditors') && supplierRecords.length > 0 && (
                     <div className="report-section">
                         <h3>Supplier Payments</h3>
                          <table className="details-table full-width">
@@ -232,6 +258,33 @@ const PrintableFinanceReport = React.forwardRef(({ financeData, filter }, ref) =
                                     <tr key={r.id}>
                                         <td>{r.date ? new Date(r.date).toLocaleDateString('en-ZA') : '-'}</td>
                                         <td>{r.notes || '-'}</td>
+                                        <td className='text-end'>{formatCurrency(r.amount)}</td>
+                                        <td>{r.project_name || 'N/A'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {/* --- NEW: Other/Labour Table --- */}
+                {(filter === 'All' || filter === 'Other') && otherRecords.length > 0 && (
+                    <div className="report-section">
+                        <h3>Other Expenses (Labour & Misc)</h3>
+                         <table className="details-table full-width">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description / Notes</th>
+                                    <th className='text-end'>Amount</th>
+                                    <th>Project</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {otherRecords.map(r => (
+                                    <tr key={r.id}>
+                                        <td>{r.date ? new Date(r.date).toLocaleDateString('en-ZA') : '-'}</td>
+                                        <td>{r.notes || 'Miscellaneous'}</td>
                                         <td className='text-end'>{formatCurrency(r.amount)}</td>
                                         <td>{r.project_name || 'N/A'}</td>
                                     </tr>

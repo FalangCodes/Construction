@@ -4,8 +4,9 @@ import { NextResponse } from 'next/server';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('authToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

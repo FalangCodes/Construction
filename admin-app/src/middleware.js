@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 export function middleware(request) {
-  const authToken = request.cookies.get('authToken')?.value;
+  const authToken = request.cookies.get('adminAuthToken')?.value;
 
   if (request.nextUrl.pathname.startsWith('/dashboard')) {
     if (!authToken) {

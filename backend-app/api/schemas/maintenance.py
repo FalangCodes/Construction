@@ -14,9 +14,9 @@ class MaintenanceRequestSchema(Schema):
 
     # We will resolve these related fields manually
     manager_name: str
-    project_id: str
+    project_name: str
     vehicle: Optional[str] # Make it optional to handle nulls
-    project_description: Optional[str]
+    description: Optional[str]
 
     @staticmethod
     def resolve_manager_name(obj):
@@ -26,10 +26,10 @@ class MaintenanceRequestSchema(Schema):
         return "N/A"
 
     @staticmethod
-    def resolve_project_id(obj):
-        # Safely access the project's ID
-        if hasattr(obj.project, 'project_id'):
-            return obj.project.project_id
+    def resolve_project_name(obj):
+        # Safely access the project's name
+        if hasattr(obj.project, 'project_name'):
+            return obj.project.project_name
         return "N/A"
 
     @staticmethod
@@ -38,13 +38,6 @@ class MaintenanceRequestSchema(Schema):
         if obj.vehicle:
             return str(obj.vehicle) # Use the model's string representation
         return "N/A"
-
-    @staticmethod
-    def resolve_project_description(obj):
-        # Safely access the project's description
-        if hasattr(obj.project, 'description'):
-            return obj.project.description
-        return "No description available."
     
 class MaintenanceRequestCreateSchema(Schema):
     workflow_id: Optional[int] = None

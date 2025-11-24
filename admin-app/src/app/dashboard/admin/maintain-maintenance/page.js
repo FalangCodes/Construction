@@ -157,7 +157,7 @@ const confirmApprove = async () => {
                   </td>
                   <td>R {request.maintenance_cost.toFixed(2)}</td>
                   <td>{request.vehicle}</td>
-                  <td>{request.project_id}</td>
+                  <td>{request.project_name}</td>
                   <td>
                     {request.maintenance_status?.toLowerCase() === 'pending' ? (
                       <div className="d-flex justify-content-center gap-2">
@@ -186,9 +186,9 @@ const confirmApprove = async () => {
                 {expandedRow === request.id && (
                   <tr className="table-light">
                     <td colSpan="10" className="p-3 text-start">
-                      <strong>Project Description:</strong>
+                      <strong>Maintenance Description:</strong>
                       <p style={{ marginTop: '0.5rem', color: '#495057' }}>
-                        {request.project_description || 'No description available for this project.'}
+                        {request.description || 'No description available for this project.'}
                       </p>
                     </td>
                   </tr>
@@ -215,8 +215,9 @@ const confirmApprove = async () => {
               )}
               <p>Are you sure you want to approve this maintenance request?</p>
               <div className="row">
+                
                 <div className="col-md-6">
-                  <p><strong>Date:</strong> {selectedRequest?.maintenance_date}</p>
+                  <p><strong>Date:</strong> {new Date(selectedRequest?.maintenance_date).toLocaleDateString('en-ZA')}</p>
                   <p><strong>User:</strong> {selectedRequest?.manager_name}</p>
                   <p><strong>Type:</strong> {selectedRequest?.maintenance_type}</p>
                   <p><strong>Location:</strong> {selectedRequest?.site_location}</p>
@@ -224,7 +225,7 @@ const confirmApprove = async () => {
                 <div className="col-md-6">
                   <p><strong>Urgency:</strong> <span style={{ color: getUrgencyColor(selectedRequest?.urgency_type) }}>{selectedRequest?.urgency_type}</span></p>
                   <p><strong>Vehicle:</strong> {selectedRequest?.vehicle}</p>
-                  <p><strong>Project:</strong> {selectedRequest?.project_id}</p>
+                  <p><strong>Project:</strong> {selectedRequest?.project_name}</p>
                   <p><strong>Cost:</strong> R{selectedRequest?.maintenance_cost}</p>
                 </div>
               </div>
@@ -266,7 +267,7 @@ const confirmApprove = async () => {
                 <div className="col-md-6">
                   <p><strong>Urgency:</strong> <span style={{ color: getUrgencyColor(selectedRequest?.urgency_type) }}>{selectedRequest?.urgency_type}</span></p>
                   <p><strong>Vehicle:</strong> {selectedRequest?.vehicle}</p>
-                  <p><strong>Project:</strong> {selectedRequest?.project_id}</p>
+                  <p><strong>Project:</strong> {selectedRequest?.project_name}</p>
                   <p><strong>Cost:</strong> R{selectedRequest?.maintenance_cost}</p>
                 </div>
               </div>

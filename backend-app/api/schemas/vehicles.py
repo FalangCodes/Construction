@@ -3,6 +3,9 @@ from ninja import Schema
 from typing import Optional, List
 from datetime import date
 
+class VehicleEquipmentTypeCreateSchema(Schema):
+    name: str
+
 # Schema for Vehicle/Equipment Types (if needed)
 class VehicleEquipmentTypeSchema(Schema):
     id: int

@@ -3,8 +3,9 @@ import { cookies } from 'next/headers';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('authToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
@@ -55,9 +56,10 @@ export async function rejectMaintenanceRequest(requestId) {
 }
 
 export async function fetchMyMaintenanceRequests() {
+  const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/maintenance/my-requests/`, { 
       cache: "no-store",
-      headers: getAuthHeader(),
+      headers: headers,
     });
     if (!res.ok) throw new Error("Failed to fetch your maintenance requests");
     return res.json();

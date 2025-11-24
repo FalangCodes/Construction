@@ -341,7 +341,7 @@ class ProjectDocument(models.Model):
 
 class FinanceRecord(models.Model):
     """Central record for all project-related financial transactions."""
-    CATEGORY_CHOICES = [('diesel', 'Diesel'), ('maintenance', 'Maintenance'), ('supplier', 'Supplier Payment'), ('other', 'Other')]
+    CATEGORY_CHOICES = [('diesel', 'Diesel'), ('maintenance', 'Maintenance'), ('supplier', 'Supplier Payment'), ('other', 'Other'),('income', 'Income / Client Payment')]
     project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')    
     workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')
     vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.SET_NULL, null=True, blank=True)
@@ -512,6 +512,10 @@ class MonthlyReport(models.Model):
     total_logged_faults = models.PositiveIntegerField(default=0)
     total_daily_reports = models.PositiveIntegerField(default=0)
 
+    total_labour_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    grand_total_spending = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    is_payroll_finalized = models.BooleanField(default=False)
+
     class Meta:
         unique_together = ('project', 'report_month_year') # Ensure only one report per project per month
         ordering = ['-report_month_year', 'project__project_name']
@@ -519,4 +523,93 @@ class MonthlyReport(models.Model):
     def __str__(self):
         project_id_str = self.project.project_name if self.project else "No Project"
         return f"Monthly Report: {project_id_str} - {self.report_month_year.strftime('%B %Y')}"
+    
+class Worker(models.Model):
+    """Represents a general laborer or temporary worker."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='workers')
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    id_number = models.CharField(max_length=20, blank=True) # Optional but good for records
+    daily_rate = models.DecimalField(max_digits=10, decimal_places=2, help_text="Standard daily wage")
+    hourly_rate = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, help_text="Calculated from daily rate if needed")
+    is_active = models.BooleanField(default=True) # If they are fired/leave, set to False
 
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+    def save(self, *args, **kwargs):
+        # Auto-calculate hourly rate based on a standard 9-hour day (configurable)
+        if self.daily_rate and not self.hourly_rate:
+            self.hourly_rate = self.daily_rate / Decimal('9.0')
+        super().save(*args, **kwargs)
+
+class AttendanceLog(models.Model):
+    """Tracks daily attendance and hours for a worker."""
+    STATUS_CHOICES = [
+        ('present', 'Present'),
+        ('absent', 'Absent'),
+        ('sick', 'Sick Leave'),
+        ('leave', 'Other Leave')
+    ]
+    
+    worker = models.ForeignKey(Worker, on_delete=models.CASCADE, related_name='attendance_logs')
+    project = models.ForeignKey(Project, on_delete=models.CASCADE) # Redundant but faster for queries
+    date = models.DateField(default=date.today)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='present')
+    
+    # The "Money" Fields
+    normal_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('9.0'))
+    overtime_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('0.0'))
+    
+    # Snapshot of cost (in case their rate changes later)
+    daily_cost = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    submitted_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('worker', 'date') # Prevent duplicate logs for same person same day
+
+    def save(self, *args, **kwargs):
+        # Auto-calculate cost before saving
+        if self.status == 'present':
+            # 1. Get the rate (ensure it's a Decimal)
+            rate = self.worker.hourly_rate or Decimal('0.00')
+            
+            # 2. --- FIX: Force conversion of hours to Decimal ---
+            # We use str() first to ensure safe conversion from float
+            n_hours = Decimal(str(self.normal_hours))
+            o_hours = Decimal(str(self.overtime_hours))
+            # ---------------------------------------------------
+
+            # 3. Calculate Pay (Decimal * Decimal)
+            base_pay = n_hours * rate
+            overtime_pay = o_hours * rate * Decimal('1.5') 
+            
+            self.daily_cost = base_pay + overtime_pay
+        else:
+            self.daily_cost = Decimal('0.00')
+            self.normal_hours = Decimal('0.0')
+            self.overtime_hours = Decimal('0.0')
+            
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.date} - {self.worker} ({self.status})"
+
+# ... existing models ...
+
+class SecurityOTP(models.Model):
+    """Stores One-Time Passwords for sensitive actions."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_used = models.BooleanField(default=False)
+    action = models.CharField(max_length=50, default='payroll_approval')
+
+    def is_valid(self):
+        # Valid if not used AND created within last 5 minutes
+        now = timezone.now()
+        time_diff = now - self.created_at
+        return not self.is_used and time_diff.total_seconds() < 300 # 5 minutes
+
+    def __str__(self):
+        return f"{self.user.username} - {self.code}"

@@ -7,10 +7,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export async function Login(request) {
     data = await request.json()
-    const authCookie = cookies().get('authToken');
+    const authCookie = cookies().get('adminAuthToken');
 
   cookies.set({
-    name: 'authToken',
+    name: 'adminAuthToken',
     value: authCookie?.value || '',
     httpOnly: true,
     secure: true,

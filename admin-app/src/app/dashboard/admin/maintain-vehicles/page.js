@@ -2,7 +2,7 @@
 'use client';
 import React, { useState } from 'react';
 import useSWR, { mutate } from 'swr';
-import { fetchVehicles, createVehicle, updateVehicle, deleteVehicle, fetchVehicleTypes } from '@/lib/api/vehicles';
+import { fetchVehicles, createVehicle, updateVehicle, deleteVehicle, fetchVehicleTypes, createVehicleEquipment } from '@/lib/api/vehicles';
 import { fetchProjects } from '@/lib/api/projects';
 import LoadingScreen from '@/components/components/LoadingScreen';
 
@@ -21,6 +21,9 @@ export default function MaintainVehiclesPage() {
     const [formData, setFormData] = useState({}); // For create/edit forms
     const [feedback, setFeedback] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const [showTypeModal, setShowTypeModal] = useState(false); // NEW
+    const [newTypeName, setNewTypeName] = useState(""); // NEW
 
     // SWR Data Fetching
     const { data: vehicles, error: vehiclesError, isLoading: vehiclesLoading } = useSWR('vehicles', fetchVehicles);
@@ -93,57 +96,111 @@ export default function MaintainVehiclesPage() {
     // --- CRUD Actions ---
     const handleCreateSubmit = async (e) => {
         e.preventDefault();
+        
+        // Basic validation
         if (!formData.vehicle_equipment_id || !formData.vehicle_equipment_type_id) {
             setFeedback("Vehicle ID and Type are required.");
             return;
         }
+
         setIsSubmitting(true);
         setFeedback('Creating vehicle...');
+        
         try {
-            // Ensure numeric fields are numbers or null
+            // --- THE FIX IS HERE ---
+            // We manually construct the payload to ensure types match the Backend Schema
             const payload = {
                 ...formData,
+                
+                // 1. Force Type ID to be an Integer (Backend expects int, not string)
+                vehicle_equipment_type_id: parseInt(formData.vehicle_equipment_type_id, 10),
+                
+                // 2. Handle Numbers: If empty, send null. If present, parse them.
                 year: formData.year ? parseInt(formData.year, 10) : null,
                 initial_cost: formData.initial_cost ? parseFloat(formData.initial_cost) : null,
-                 // Ensure project_id is null if the value is empty string
+                
+                // 3. Handle Dropdowns: Send null if "Unassigned" (empty string) is selected
                 assigned_project_id: formData.assigned_project_id || null,
+
+                // 4. Handle Dates: HTML date inputs give "" when empty. Backend needs null.
+                purchase_date: formData.purchase_date || null,
+                next_service_due_date: formData.next_service_due_date || null,
             };
+
             await createVehicle(payload);
+            
+            // Success handling
             mutate('vehicles');
             setFeedback('Vehicle created successfully!');
             setTimeout(() => { setShowCreateModal(false); }, 1500);
+
         } catch (error) {
+            console.error("Creation Error:", error);
             setFeedback(error.message || 'Failed to create vehicle.');
         } finally {
             setIsSubmitting(false);
         }
     };
 
-     const handleEditSubmit = async (e) => {
+    // ... inside the component
+    const handleCreateTypeSubmit = async (e) => {
+        e.preventDefault();
+        if (!newTypeName.trim()) return;
+
+        setIsSubmitting(true);
+        try {
+            await createVehicleEquipment(newTypeName);
+            mutate('vehicle_types'); // Refresh the SWR cache immediately
+            setFeedback('New type added successfully!');
+            setNewTypeName("");
+            setTimeout(() => {
+                setShowTypeModal(false);
+                setFeedback(''); // Clear feedback after closing
+            }, 1500);
+        } catch (error) {
+            setFeedback(error.message || 'Failed to create type.');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+    
+    const handleEditSubmit = async (e) => {
         e.preventDefault();
         if (!selectedVehicle) return;
         setIsSubmitting(true);
         setFeedback('Updating vehicle...');
         try {
-             const payload = {
-                ...formData,
+            // --- FIX START: Sanitize payload types ---
+            const payload = {
+                // 1. Explicitly map fields instead of spreading everything
+                // This prevents sending extra fields like 'vehicle_equipment_type_name' which might confuse strict schemas
+                
+                make: formData.make,
+                model: formData.model,
+                notes: formData.notes,
+                is_operational: formData.is_operational,
+
+                // 2. Parse Numbers
+                vehicle_equipment_type_id: parseInt(formData.vehicle_equipment_type_id, 10),
                 year: formData.year ? parseInt(formData.year, 10) : null,
                 initial_cost: formData.initial_cost ? parseFloat(formData.initial_cost) : null,
-                // Handle project assignment/clearing based on selection and checkbox
-                 assigned_project_id: formData.clear_assigned_project ? null : (formData.assigned_project_id || null),
-                 // Remove primary key from update payload
-                 vehicle_equipment_id: undefined,
-                 service_history: undefined // Don't send service history back
+
+                // 3. Handle Project Assignment
+                assigned_project_id: formData.clear_assigned_project ? null : (formData.assigned_project_id || null),
+
+                // 4. Handle Dates: Convert empty strings "" to null
+                purchase_date: formData.purchase_date || null,
+                next_service_due_date: formData.next_service_due_date || null,
             };
-            // Explicitly remove clear_assigned_project if false, backend expects only true if set
-            if (!payload.clear_assigned_project) delete payload.clear_assigned_project;
+            // --- FIX END ---
 
             await updateVehicle(selectedVehicle.vehicle_equipment_id, payload);
-            mutate('vehicles'); // Revalidate the list
-            mutate(`vehicle_${selectedVehicle.vehicle_equipment_id}`); // Revalidate the specific item if cached
+            mutate('vehicles'); 
+            mutate(`vehicle_${selectedVehicle.vehicle_equipment_id}`);
             setFeedback('Vehicle updated successfully!');
             setTimeout(() => { setShowEditModal(false); setSelectedVehicle(null); }, 1500);
         } catch (error) {
+            console.error("Update Error:", error);
             setFeedback(error.message || 'Failed to update vehicle.');
         } finally {
             setIsSubmitting(false);
@@ -252,7 +309,10 @@ export default function MaintainVehiclesPage() {
             <h1 className="fw-bold mb-4 border-bottom pb-2 mt-2">Maintain Vehicles & Equipment</h1>
 
             <div className="d-flex justify-content-end mb-3">
-                 <button className="btn btn-primary" onClick={openCreateModal}>
+                <button className="btn btn-secondary me-2" onClick={() => setShowTypeModal(true)}>
+                    <i className="bi bi-tags me-2"></i> Manage Types
+                </button>
+                <button className="btn btn-primary" onClick={openCreateModal}>
                     <i className="bi bi-plus-circle me-2"></i> Add Vehicle/Equipment
                 </button>
             </div>
@@ -298,7 +358,45 @@ export default function MaintainVehiclesPage() {
             </div>
 
 
-            {/* --- Modals --- */}
+            {/* Create Type Modal */}
+            {showTypeModal && (
+                <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+                    <div className="modal-dialog modal-dialog-centered">
+                        <div className="modal-content">
+                            <form onSubmit={handleCreateTypeSubmit}>
+                                <div className="modal-header bg-secondary text-white">
+                                    <h5 className="modal-title">Add New Vehicle Type</h5>
+                                    <button type="button" className="btn-close btn-close-white" onClick={() => setShowTypeModal(false)}></button>
+                                </div>
+                                <div className="modal-body">
+                                    {feedback && (
+                                        <div className={`alert ${feedback.includes('success') ? 'alert-success' : 'alert-danger'} mb-3`}>
+                                            {feedback}
+                                        </div>
+                                    )}
+                                    <div className="mb-3">
+                                        <label className="form-label">Type Name</label>
+                                        <input 
+                                            type="text" 
+                                            className="form-control" 
+                                            placeholder="e.g., Excavator, Trailer, Sedan" 
+                                            value={newTypeName} 
+                                            onChange={(e) => setNewTypeName(e.target.value)} 
+                                            required 
+                                        />
+                                    </div>
+                                </div>
+                                <div className="modal-footer">
+                                    <button type="button" className="btn btn-light" onClick={() => setShowTypeModal(false)}>Cancel</button>
+                                    <button type="submit" className="btn btn-dark" disabled={isSubmitting}>
+                                        {isSubmitting ? 'Saving...' : 'Add Type'}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Create Modal */}
             {showCreateModal && (

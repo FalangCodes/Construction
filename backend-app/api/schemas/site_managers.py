@@ -8,7 +8,7 @@ class SiteManagerCreateSchema(Schema):
     manager_name: str
     manager_surname: str
     manager_id: str
-    project_id: Optional[str] = None
+    project_name: Optional[str] = None
 
 class SiteManagerSchema(Schema):
     id: int
@@ -44,7 +44,7 @@ class SiteManagerSchema(Schema):
 
     @staticmethod
     def resolve_project(obj):
-        return obj.project.project_id if obj.project else None
+        return obj.project.project_name if obj.project else None
 
 class MessageSchema(Schema):
     message: str

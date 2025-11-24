@@ -1,0 +1,155 @@
+.attendance-container {
+    padding: 20px;
+    max-width: 1000px; /* Keep it readable on desktop */
+    margin: 0 auto;
+}
+
+.header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.header-section h2 {
+    font-weight: 700;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.date-picker-group {
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 10px 15px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.date-picker-group label {
+    margin-right: 10px;
+    font-weight: 600;
+    color: #6c757d;
+}
+
+.date-picker-group input {
+    border: none;
+    font-weight: bold;
+    color: #2c3e50;
+    outline: none;
+}
+
+.timer-badge {
+    background: #fff3cd;
+    color: #856404;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #ffeeba;
+    animation: pulse-warning 2s infinite;
+}
+
+.timer-badge.expired {
+    background: #f8d7da;
+    color: #721c24;
+    border-color: #f5c6cb;
+    animation: none;
+}
+
+@keyframes pulse-warning {
+    0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+
+/* Summary Card (The "Submitted" View) */
+.summary-card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    border: 1px solid #e9ecef;
+}
+
+.summary-icon {
+    font-size: 4rem;
+    color: #198754;
+    margin-bottom: 20px;
+}
+
+.summary-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #2c3e50;
+    margin-bottom: 10px;
+}
+
+.summary-stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 30px 0;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    background: #f8f9fa;
+    padding: 15px 25px;
+    border-radius: 12px;
+    min-width: 120px;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #2c3e50;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.unlock-btn {
+    background: transparent;
+    border: 2px solid #dee2e6;
+    color: #6c757d;
+    padding: 10px 25px;
+    border-radius: 30px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.unlock-btn:hover {
+    border-color: #6c757d;
+    color: #2c3e50;
+    background: #f8f9fa;
+}
+
+/* Mobile optimization for the table */
+@media (max-width: 576px) {
+    .attendance-container {
+        padding: 10px;
+    }
+    
+    .header-section {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    /* Make inputs larger on mobile for easier tapping */
+    .form-control-sm, .form-select-sm {
+        font-size: 16px; /* Prevents iOS zoom */
+        padding: 8px;
+    }
+}
+

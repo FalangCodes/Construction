@@ -4,16 +4,17 @@ import { NextResponse } from 'next/server';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('authToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export async function fetchProjects() {
-  // We need to add the headers from getAuthHeader() to this fetch call
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/`, { 
     cache: "no-store",
-    headers: getAuthHeader(), // Add this line
+    headers: headers,
   });
   if (!res.ok) throw new Error("Failed to fetch projects");
   return res.json();
@@ -59,9 +60,10 @@ export const fetchWorkflows = async (projectId) => {
 };
 
 export async function fetchMyProject() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/my-project/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) return null; 
   return res.json();
@@ -91,8 +93,9 @@ export const patchProject = async (projectId, partialData) => {
 };
 
 export async function fetchDashboardProjects() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/dashboard/`, {
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) {
     throw new Error('Failed to fetch dashboard projects.');

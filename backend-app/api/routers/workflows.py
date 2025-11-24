@@ -40,9 +40,9 @@ def list_workflows(request): # Added the 'request' parameter
     # No need to manually build dicts, Ninja handles serialization via the schema
     return workflows_qs
 
-@workflow_router.post("", response=WorkflowSchema)
+@workflow_router.post("/", response=WorkflowSchema)
 def create_workflow(request, payload: CreateWorkflowSchema):
-    project = Project.objects.get(project_id=payload.project_id)
+    project = Project.objects.get(project_name=payload.project_name)
     workflow = Workflow.objects.create(
         project=project,
         workflow_name=payload.workflow_name,

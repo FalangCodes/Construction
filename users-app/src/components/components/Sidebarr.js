@@ -50,6 +50,7 @@ export default function Sidebarr() {
         { href: "/dashboard/maintenance-request", icon: "bi-tools", text: "Maintenance Requests" },
         { href: "/dashboard/my-requests", icon: "bi-card-list", text: "My Requests" },
         { href: "/dashboard/daily-reports", icon: "bi-clipboard-data", text: "Daily Site Reports" },
+        { href: "/dashboard/attendance", icon: "bi-people-fill", text: "Attendance" },
     ];
     
     // --- REMOVED 'administratorLinks' and 'adminSubLinks' ---

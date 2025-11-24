@@ -4,7 +4,7 @@ from typing import List, Optional
 from django.shortcuts import get_object_or_404
 from ..models import VehicleEquipmentList, VehicleEquipmentType, Project, ServiceRecord
 from ..schemas.vehicles import (
-    VehicleEquipmentSchema, VehicleEquipmentCreateSchema, VehicleEquipmentUpdateSchema,
+    VehicleEquipmentSchema, VehicleEquipmentCreateSchema, VehicleEquipmentTypeCreateSchema, VehicleEquipmentUpdateSchema,
     VehicleEquipmentTypeSchema
 )
 from ..security import GlobalAuth
@@ -18,16 +18,6 @@ def list_vehicle_types(request):
     """Lists all available vehicle/equipment types."""
     return VehicleEquipmentType.objects.all()
 
-@vehicles_router.post("/types", response=VehicleEquipmentTypeSchema)
-def create_vehicle_type(request, payload: VehicleEquipmentTypeSchema):
-    """Creates a new vehicle/equipment type (Admin only)."""
-    # Add permission check if needed
-    try:
-        # Assuming schema has 'name' field
-        type_obj = VehicleEquipmentType.objects.create(name=payload.name)
-        return type_obj
-    except Exception as e:
-         return 400, {"message": f"Could not create type: {e}"}
 
 # --- Main Vehicle/Equipment Endpoints ---
 
@@ -132,3 +122,12 @@ def delete_vehicle(request, vehicle_id: str):
     except Exception as e:
         # Handle potential protected errors if related records exist
         return 400, {"message": f"Could not delete vehicle: {e}"}
+    
+@vehicles_router.post("/types", response=VehicleEquipmentTypeSchema)
+def create_vehicle_type(request, payload: VehicleEquipmentTypeCreateSchema): # <-- Use CreateSchema here
+    """Creates a new vehicle/equipment type (Admin only)."""
+    try:
+        type_obj = VehicleEquipmentType.objects.create(name=payload.name)
+        return type_obj
+    except Exception as e:
+         return 400, {"message": f"Could not create type: {e}"}

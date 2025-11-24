@@ -18,6 +18,9 @@ from .routers.dashboard import dashboard_router
 from .routers.suppliers import suppliers_router
 from .routers.invoices import invoices_router 
 from .routers.purchase_orders import purchase_orders_router
+from .routers.attendance import attendance_router
+from .routers.security import security_router
+from .routers.clients import clients_router
 
 
 api = NinjaExtraAPI()
@@ -42,3 +45,6 @@ api.add_router("/dashboard", dashboard_router)
 api.add_router("/suppliers", suppliers_router)
 api.add_router("/invoices", invoices_router)
 api.add_router("/purchase-orders", purchase_orders_router)
+api.add_router("/attendance", attendance_router)
+api.add_router("/security", security_router)
+api.add_router("/clients", clients_router)

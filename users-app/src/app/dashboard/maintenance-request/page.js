@@ -154,7 +154,7 @@ const MaintenanceRequestPage = () => {
                         <option value="">Select a vehicle or equipment</option>
                         {vehicles.map((vehicle) => (
                             <option key={vehicle.vehicle_equipment_id} value={vehicle.vehicle_equipment_id}>
-                                {vehicle.vehicle_equipment_type} ({vehicle.vehicle_equipment_id})
+                                {vehicle.vehicle_equipment_type_name || vehicle.vehicle_equipment_type} ({vehicle.vehicle_equipment_id})
                             </option>
                         ))}
                     </select>

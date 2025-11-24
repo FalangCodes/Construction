@@ -1,0 +1,74 @@
+/* Container ensures the table doesn't overflow the page layout */
+.timesheet-container {
+    overflow: hidden;
+    max-width: 100%;
+}
+
+.timesheet-table {
+    font-size: 0.85rem;
+    border-collapse: separate; /* Required for sticky positioning */
+    border-spacing: 0;
+}
+
+.timesheet-table th {
+    font-weight: 700;
+    color: #495057;
+}
+
+/* --- STICKY COLUMNS MAGIC --- */
+
+/* 1. Worker Name (Left Stick) */
+.sticky-col {
+    position: sticky;
+    background-color: #fff;
+    z-index: 10; /* High z-index to stay on top */
+}
+
+.first-col {
+    left: 0;
+    min-width: 150px;
+    border-right: 2px solid #dee2e6 !important;
+}
+
+/* 2. Rate (Left Stick next to Name) */
+.second-col {
+    left: 150px; /* Pushes it next to the name */
+    min-width: 80px;
+    border-right: 1px solid #dee2e6 !important;
+    background-color: #f8f9fa;
+}
+
+/* 3. Total Pay (Right Stick) */
+.last-col {
+    right: 0;
+    z-index: 15; /* Highest priority */
+    min-width: 120px;
+    border-left: 2px solid #dee2e6 !important;
+    box-shadow: -5px 0 10px rgba(0,0,0,0.05); /* Shadow to indicate depth */
+}
+
+/* Ensure headers match the sticky bg color */
+thead .sticky-col {
+    background-color: #f8f9fa; /* Match .table-light */
+    z-index: 20; /* Headers stay on top of body cells */
+}
+
+/* --- CELL STYLING --- */
+.day-col {
+    min-width: 40px;
+    text-align: center;
+}
+
+.day-cell {
+    padding: 4px !important; /* Compact cells */
+}
+
+.day-cell .badge {
+    font-size: 0.75rem;
+    width: 30px;
+    display: inline-block;
+}
+
+.text-success-subtle {
+    background-color: #d1e7dd;
+}

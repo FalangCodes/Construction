@@ -4,7 +4,7 @@ from ninja import Router, Schema
 from typing import List
 from django.shortcuts import get_object_or_404
 from ..security import GlobalAuth
-from api.models import LoggedFault, MaintenanceRequest, Project, VehicleEquipmentList, User
+from api.models import LoggedFault, MaintenanceRequest, Project, SiteManager, VehicleEquipmentList, User
 from api.schemas.faults import FaultCreateSchema, FaultSchema, CreateMaintenanceFromFaultSchema
 
 faults_router = Router(auth=GlobalAuth())
@@ -19,10 +19,18 @@ def list_faults(request):
 @faults_router.post("/", response={201: FaultSchema})
 def create_fault(request, payload: FaultCreateSchema):
     """
-    Creates a new fault log from the dashboard form.
+    Creates a new fault log. Automatically assigns the manager's project.
     """
+    # --- FIX 2: Get the SiteManager and their Project ---
+    site_manager = get_object_or_404(SiteManager, user=request.user)
+    
+    if not site_manager.project:
+        # You might want to handle this error gracefully or return a 400
+        return 400, {"message": "You are not assigned to a project."}
+
     fault = LoggedFault.objects.create(
-        manager=request.user, # The logged-in user is automatically assigned
+        manager=request.user,
+        project=site_manager.project, # <--- This was missing!
         **payload.dict()
     )
     return 201, fault

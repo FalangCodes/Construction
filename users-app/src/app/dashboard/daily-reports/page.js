@@ -31,7 +31,7 @@ const DailyReportsPage = () => {
                 setMyProject(projectData);
 
                 if (projectData) {
-                    const workflowsData = await fetchProjectWorkflows(projectData.project_id);
+                    const workflowsData = await fetchProjectWorkflows(projectData.project_name);
                     setWorkflows(workflowsData);
                 }
             } catch (err) {
@@ -62,8 +62,6 @@ const DailyReportsPage = () => {
             setError('Invalid Workflow selection.');
             return;
         }
-
-        // project_id is no longer needed in the payload
         const reportData = {
             workflow_id: workflowIdNum,
             report_date: reportDate,
@@ -120,7 +118,7 @@ const DailyReportsPage = () => {
                     <input
                         type="text"
                         id="project"
-                        value={myProject.project_id}
+                        value={myProject.project_name}
                         className="form-control"
                         disabled
                     />

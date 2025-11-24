@@ -30,9 +30,9 @@ def create_site_manager(request, payload: SiteManagerCreateSchema):
 
     # Logic to handle an optional project
     project = None # Default project to None
-    if payload.project_id: # Only if a project_id was actually sent...
+    if payload.project_name: 
         # ...try to find that project.
-        project = get_object_or_404(Project, project_id=payload.project_id)
+        project = get_object_or_404(Project, project_name=payload.project_name)
 
     SiteManager.objects.create(
         user=user,

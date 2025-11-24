@@ -13,7 +13,7 @@ function getCookie(name) {
 export const fetchCurrentUser = async () => {
     // IMPORTANT: Make sure the cookie name here matches the one you set in the backend.
     // In our login logic, we named it 'access_token'.
-    const token = getCookie('access_token');
+    const token = getCookie('adminAuthToken');
     
     if (!token) {
         throw new Error('Authentication token not found.');

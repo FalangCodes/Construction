@@ -4,25 +4,27 @@ import { NextResponse } from 'next/server';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+    const cookieStore = await cookies(); // 2. Await cookies()
+    const token = cookieStore.get('adminAuthToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export async function fetchProjects() {
-  // We need to add the headers from getAuthHeader() to this fetch call
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/`, { 
     cache: "no-store",
-    headers: getAuthHeader(), // Add this line
+    headers: headers, // Add this line
   });
   if (!res.ok) throw new Error("Failed to fetch projects");
   return res.json();
 }
 
 export async function createProject(data) {
-  const res = await fetch(`${API_BASE_URL}/projects`, {
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_BASE_URL}/projects/`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeader() },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -37,17 +39,19 @@ export async function createProject(data) {
 }
 
 export async function fetchManagers() {
-  const res = await fetch(`${API_BASE_URL}/site-managers`, { cache: "no-store" });
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_BASE_URL}/site-managers/`, { cache: "no-store", headers });
   if (!res.ok) throw new Error("Failed to fetch managers");
   return res.json();
 }
 
 export const fetchWorkflows = async (projectId) => {
+  const headers = await getAuthHeader();
   const response = await fetch(`${API_BASE_URL}/projects/${projectId}/workflows/`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(), // Use the existing getAuthHeader function
+      ...headers, // Use the existing getAuthHeader function
     },
   });
 
@@ -59,9 +63,10 @@ export const fetchWorkflows = async (projectId) => {
 };
 
 export async function fetchMyProject() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/my-project/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) return null; 
   return res.json();
@@ -91,8 +96,9 @@ export const patchProject = async (projectId, partialData) => {
 };
 
 export async function fetchDashboardProjects() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/projects/dashboard/`, {
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) {
     throw new Error('Failed to fetch dashboard projects.');

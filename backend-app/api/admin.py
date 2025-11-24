@@ -10,7 +10,9 @@ from .models import (
     # Financial Models
     FinanceRecord, Supplier, PurchaseOrder, POLineItem, Invoice,
     # Reporting Models
-    MonthlyReport
+    MonthlyReport,
+    #HR
+    Worker, AttendanceLog, SecurityOTP
 )
 
 # --- CORE BUSINESS MODELS ---
@@ -203,8 +205,31 @@ class MonthlyReportAdmin(admin.ModelAdmin):
     list_display = (
         'project', 'report_month_year', 'total_diesel_cost', 'total_maintenance_cost',
         'total_supplier_payments', 'total_other_costs',
-        'total_diesel_litres', 'total_maintenance_requests', 'total_logged_faults', 'total_daily_reports'
+        'total_diesel_litres', 'total_maintenance_requests', 'total_logged_faults', 'total_daily_reports', 'is_payroll_finalized'
     )
     list_filter = ('project', 'report_month_year')
     search_fields = ('project__project_name',)
     date_hierarchy = 'report_month_year'
+
+@admin.register(Worker)
+class WorkerAdmin(admin.ModelAdmin):
+    list_display = ('first_name', 'last_name', 'project', 'id_number', 'daily_rate', 'hourly_rate', 'is_active')
+    list_filter = ('project', 'is_active')
+    search_fields = ('first_name', 'last_name', 'id_number')
+    list_editable = ('is_active',) # Quick toggle for firing/rehiring
+
+@admin.register(AttendanceLog)
+class AttendanceLogAdmin(admin.ModelAdmin):
+    list_display = ('date', 'worker', 'project', 'status', 'normal_hours', 'overtime_hours', 'daily_cost', 'submitted_at')
+    list_filter = ('date', 'project', 'status')
+    search_fields = ('worker__first_name', 'worker__last_name', 'project__project_name')
+    date_hierarchy = 'date'
+    # Make these read-only calculated fields so admins don't accidentally break the math
+    readonly_fields = ('daily_cost',)
+
+@admin.register(SecurityOTP)
+class SecurityOTPAdmin(admin.ModelAdmin):
+    list_display = ('user', 'code', 'action', 'created_at', 'is_used')
+    list_filter = ('action', 'is_used', 'created_at')
+    search_fields = ('user__username', 'code')
+    date_hierarchy = 'created_at'

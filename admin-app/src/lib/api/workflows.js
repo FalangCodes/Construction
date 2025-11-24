@@ -4,8 +4,9 @@ import { cookies } from 'next/headers';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+    const cookieStore = await cookies(); // 2. Await cookies()
+    const token = cookieStore.get('adminAuthToken')?.value;
   return token ? { 
     'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json'
@@ -36,9 +37,10 @@ export const getWorkflows = async () => {
 };
 
 export const createWorkflow = async (data) => {
+    const headers = await getAuthHeader();
     const response = await fetch(`${API_BASE_URL}/workflows/`, {
         method: 'POST',
-        headers: getAuthHeader(),
+        headers: headers,
         body: JSON.stringify(data),
     });
     if (!response.ok) {
@@ -49,9 +51,10 @@ export const createWorkflow = async (data) => {
 };
 
 export const updateWorkflow = async (workflowId, data) => {
+    const headers = await getAuthHeader();
     const response = await fetch(`${API_BASE_URL}/workflows/${workflowId}`, {
         method: 'PUT',
-        headers: getAuthHeader(),
+        headers: headers,
         body: JSON.stringify(data),
     });
     if (!response.ok) {

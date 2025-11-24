@@ -90,7 +90,7 @@ def get_reports_grouped_by_manager(request):
             reports=[
                 DailyReportDetailSchema(
                     id=report.id,
-                    project_name=report.project.project_id,
+                    project_name=report.project.project_name,
                     report_date=report.report_date,
                     workflow_name=report.workflow.workflow_name,
                     diesel_requested=float(report.diesel_requested),

@@ -4,7 +4,7 @@ import { headers } from 'next/headers'; // Import the headers function
 
 export async function GET(request) {
   // Clear all authentication-related cookies
-  cookies().set({ name: 'authToken', value: '', maxAge: 0, path: '/' });
+  cookies().set({ name: 'adminAuthToken', value: '', maxAge: 0, path: '/' });
   cookies().set({ name: 'access', value: '', maxAge: 0, path: '/' });
   cookies().set({ name: 'refresh', value: '', maxAge: 0, path: '/' });
 

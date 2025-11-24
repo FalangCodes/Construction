@@ -1,21 +1,22 @@
 // frontend-app/src/lib/api/accounts.js
 
 "use server";
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+    const cookieStore = await cookies(); // 2. Await cookies()
+    const token = cookieStore.get('adminAuthToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 // Function to get all site managers (your existing function)
 export async function fetchSiteManagers() {
-  // We're fetching from our new '/site-managers/' endpoint
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/site-managers/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers,
   });
   if (!res.ok) throw new Error("Failed to fetch site managers");
   return res.json();
@@ -23,11 +24,12 @@ export async function fetchSiteManagers() {
 
 // 👇 New function to CREATE a site manager
 export async function createSiteManager(accountData) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/site-managers/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(),
+      ...headers,
     },
     body: JSON.stringify(accountData),
   });
@@ -43,9 +45,12 @@ export async function createSiteManager(accountData) {
 
 // 👇 New function to DELETE a site manager
 export async function deleteSiteManager(userId) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/site-managers/${userId}`, {
     method: "DELETE",
-    headers: getAuthHeader(),
+    headers: {
+      ...headers,
+    },
   });
 
   // A successful DELETE returns a 204 No Content, so we just check the status

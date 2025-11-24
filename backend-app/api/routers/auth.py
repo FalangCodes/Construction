@@ -65,6 +65,6 @@ class AdminAuthController(NinjaJWTDefaultController):
         # --- END FIX ---
 
         res = JsonResponse({"message": "Login successful"})
-        res.set_cookie("authToken", str(access), httponly=True, samesite="Lax")
+        res.set_cookie("adminAuthToken", str(access), httponly=True, samesite="Lax")
         res.set_cookie("refresh", str(refresh), httponly=True, samesite="Lax")
         return res

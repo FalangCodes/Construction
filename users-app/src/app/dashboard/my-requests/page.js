@@ -103,7 +103,7 @@ export default function MyRequestsPage() {
                                     maintenanceRequests.map(req => (
                                         <tr key={req.id}>
                                             <td>{new Date(req.maintenance_date).toLocaleDateString()}</td>
-                                            <td>{req.project_id}</td>
+                                            <td>{req.project_name}</td>
                                             <td>{req.vehicle || 'N/A'}</td>
                                             <td>{req.maintenance_type}</td>
                                             <td>

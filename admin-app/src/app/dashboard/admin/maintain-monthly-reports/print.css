@@ -1,81 +1,82 @@
-/* --- NEW STYLES FOR THE DEDICATED PRINT COMPONENT --- */
+/* Hides everything normally */
+.printable-report { display: none; }
 
-/* Styles for the hidden printable component itself */
-.printable-report {
-    display: none; /* Hidden by default on the screen */
-    font-family: 'Helvetica', 'Arial', sans-serif;
-    color: #333;
-}
-
-.report-header {
-    display: flex;
-    align-items: center;
-    border-bottom: 2px solid #000;
-    padding-bottom: 15px;
-    margin-bottom: 30px;
-}
-
-.report-logo {
-    width: 80px;
-    height: auto;
-    margin-right: 20px;
-}
-
-.company-details h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: bold;
-}
-
-.company-details p {
-    margin: 0;
-    font-size: 12px;
-}
-
-.report-title {
-    font-size: 20px;
-    font-weight: bold;
-    text-align: center;
-}
-
-.report-subtitle {
-    text-align: center;
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
-.report-footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    text-align: center;
-    font-size: 10px;
-    color: #888;
-}
-
-/* --- PRINT-ONLY STYLES --- */
 @media print {
-    /* Hide everything on the page */
-    body * {
-        visibility: hidden;
-    }
-
-    /* Make ONLY the printable report and its children visible */
-    .printable-report, .printable-report * {
-        visibility: visible;
-    }
-
-    /* Position the report at the top-left of the printed page */
+    /* --- PAGE SETUP --- */
+    @page { size: A4; margin: 10mm; }
+    body * { visibility: hidden; }
+    .printable-report, .printable-report * { visibility: visible; }
+    
+    /* --- LAYOUT --- */
     .printable-report {
         display: block !important;
         position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+        top: 0; left: 0; width: 100%;
+        font-family: 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
+        color: #1a1a1a;
+        line-height: 1.5;
     }
+
+    /* --- COLORS (For graphs) --- */
+    .label-labour { background-color: #0d6efd !important; } /* Blue */
+    .label-diesel { background-color: #ffc107 !important; } /* Yellow */
+    .label-supplier { background-color: #0dcaf0 !important; } /* Cyan */
+    .label-maint { background-color: #6c757d !important; } /* Grey */
+    .label-other { background-color: #198754 !important; } /* Green */
+    .bg-danger { background-color: #dc3545 !important; }
+
+    /* --- HEADER --- */
+    .print-header {
+        display: flex; justify-content: space-between; align-items: center;
+        padding-bottom: 20px; border-bottom: 3px solid #1a1a1a; margin-bottom: 30px;
+    }
+    .company-name { font-size: 28px; font-weight: 900; margin: 0; letter-spacing: -1px; text-transform: uppercase; }
+    .text-primary { color: #0d6efd; }
+    .doc-type { font-size: 14px; letter-spacing: 2px; color: #666; margin-top: 5px; font-weight: 600; }
     
-    .table {
-        font-size: 10pt;
+    .meta-row { display: flex; justify-content: flex-end; font-size: 12px; margin-bottom: 4px; }
+    .meta-row .label { font-weight: 700; color: #666; margin-right: 10px; }
+    .meta-row .value { font-weight: 400; color: #000; text-transform: uppercase; }
+
+    /* --- CARDS --- */
+    .section-card { margin-bottom: 35px; page-break-inside: avoid; }
+    .section-title { 
+        font-size: 16px; font-weight: 800; text-transform: uppercase; 
+        border-bottom: 1px solid #ccc; padding-bottom: 8px; margin-bottom: 15px; 
     }
+
+    /* --- FINANCIALS --- */
+    .financial-highlight-row { display: flex; gap: 20px; }
+    .highlight-box { 
+        flex: 1; background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #eee; 
+    }
+    .sub-label { font-size: 10px; font-weight: 700; color: #666; letter-spacing: 1px; display: block; }
+    .big-number { font-size: 24px; font-weight: 900; color: #1a1a1a; margin-top: 5px; }
+    
+    /* --- PROGRESS BARS --- */
+    .flex-between { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .small-bold { font-size: 11px; font-weight: 700; }
+    .progress-track { height: 12px; background: #e9ecef; border-radius: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    
+    /* --- DNA BAR --- */
+    .dna-bar { display: flex; height: 20px; border-radius: 4px; overflow: hidden; margin-bottom: 15px; }
+    .dna-segment { height: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    
+    .composition-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .comp-item { display: flex; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; -webkit-print-color-adjust: exact; }
+    .comp-val { font-size: 14px; font-weight: 700; }
+    .comp-label { font-size: 10px; color: #666; }
+
+    /* --- TABLE --- */
+    .print-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .print-table th { text-align: left; background: #f8f9fa; padding: 10px; border-bottom: 2px solid #000; -webkit-print-color-adjust: exact; }
+    .print-table td { padding: 10px; border-bottom: 1px solid #eee; }
+    
+    /* --- FOOTER --- */
+    .signatures { display: flex; justify-content: space-between; margin-top: 60px; }
+    .sign-box { width: 40%; }
+    .sign-line { border-bottom: 1px solid #000; height: 1px; margin-bottom: 10px; }
+    .sign-box p { font-size: 11px; font-weight: 700; text-transform: uppercase; }
 }

@@ -5,16 +5,17 @@ import { revalidateTag } from 'next/cache';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-  const token = cookies().get('authToken')?.value;
-  console.log('Auth token being used in diesel.js:', token);
+async function getAuthHeader() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('authToken')?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export async function fetchDieselRequests() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
     cache: "no-store", 
-    headers: getAuthHeader(),
+    headers: headers,
   });
 
   if (!res.ok) {
@@ -86,11 +87,12 @@ export async function createDieselRequest(requestData) {
 }
 
 export async function approveDieselRequest(requestId) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/approve/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(),
+      ...headers,
     },
   });
 
@@ -133,9 +135,10 @@ export async function fetchLatestDieselPrice() {
 }
 
 export async function fetchMyDieselRequests() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/my-requests/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) {
     throw new Error("Failed to fetch your diesel requests");

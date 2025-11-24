@@ -32,8 +32,8 @@ class FaultSchema(Schema):
 
     @staticmethod
     def resolve_fault_date(obj):
-        # The model field is 'date', not 'fault_date'
-        return obj.date.date()
+        # --- FIX: Use 'fault_date' (the model field) instead of 'date' ---
+        return obj.fault_date.date()
 
     @staticmethod
     def resolve_site_location(obj):

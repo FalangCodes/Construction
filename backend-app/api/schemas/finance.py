@@ -24,3 +24,16 @@ class FinanceRecordSchema(Schema):
     def resolve_vehicle_id(obj):
         # Use vehicle_equipment_id
         return obj.vehicle.vehicle_equipment_id if obj.vehicle else None
+    
+class IncomePaymentSchema(Schema):
+    project_name: str
+    amount: Decimal
+    date: date
+    notes: Optional[str] = None
+
+class FinanceCreateSchema(Schema):
+    project_id: Optional[str] # project_name
+    category: str
+    amount: float
+    date: date
+    notes: Optional[str] = None

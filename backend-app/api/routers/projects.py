@@ -45,7 +45,7 @@ def list_projects(request):
     return projects_with_data
 
 
-@project_router.post("", response={201: ProjectOutSchema, 400: MessageSchema, 404: MessageSchema})
+@project_router.post("/", response={201: ProjectOutSchema, 400: MessageSchema, 404: MessageSchema})
 @transaction.atomic # Ensure all database actions succeed or fail together
 def create_project(request, payload: ProjectCreateSchema):
     """ Creates a new project and assigns a manager if provided. """
@@ -106,45 +106,52 @@ def update_project(request, project_name: str, payload: ProjectUpdateSchema):
     """ Updates a project's details and handles re-assigning the manager. """
     try:
         project = get_object_or_404(Project, project_name=project_name)
+        # Get clean data (only fields that were actually sent)
         update_data = payload.dict(exclude_unset=True)
 
         current_manager = project.site_managers.first()
-        new_manager_id_str = update_data.pop('manager_id', None)
-        new_manager = None
+        
+        # --- FIX: Check if 'manager_id' is actually in the payload before acting ---
+        if 'manager_id' in update_data:
+            new_manager_id_str = update_data.pop('manager_id')
+            new_manager = None
 
-        if new_manager_id_str:
-            new_manager = get_object_or_404(SiteManager, manager_id=new_manager_id_str)
+            if new_manager_id_str:
+                new_manager = get_object_or_404(SiteManager, manager_id=new_manager_id_str)
+            
+            # Only swap if the manager is actually different
+            if new_manager != current_manager:
+                if current_manager:
+                    current_manager.project = None
+                    current_manager.save()
+                if new_manager:
+                    new_manager.project = project
+                    new_manager.save()
+        # -----------------------------------------------------------------------
         
-        # --- THIS IS THE CORRECT LOGIC ---
-        if new_manager != current_manager:
-            if current_manager:
-                current_manager.project = None
-                current_manager.save()
-            if new_manager:
-                new_manager.project = project
-                new_manager.save()
-        
+        # Handle explicit unassign flag
         if payload.unassign_manager and current_manager:
              current_manager.project = None
              current_manager.save()
-        # --- END CORRECT LOGIC ---
             
+        # Handle Client ID update if present
         if 'client_id' in update_data:
             client_id = update_data.pop('client_id')
             project.client = get_object_or_404(Client, id=client_id) if client_id else None
 
+        # Apply remaining updates (Budget, Dates, etc.)
         for attr, value in update_data.items():
             setattr(project, attr, value)
         
         project.save()
         
         # Refetch manager info for response
-        final_manager = project.site_managers.first() # Get the newly assigned manager
-        manager_name = f"{final_Manager.manager_name} {final_manager.manager_surname}" if final_manager else "N/A"
+        final_manager = project.site_managers.first()
+        manager_name = f"{final_manager.manager_name} {final_manager.manager_surname}" if final_manager else "N/A"
         manager_id = final_manager.manager_id if final_manager else None
 
         return 200, ProjectOutSchema(
-            **project.dict(), # Use .dict() for model fields
+            **project.dict(),
             client_name=project.client.company_name if project.client else "N/A",
             manager_full_name=manager_name,
             manager_id=manager_id
@@ -153,10 +160,6 @@ def update_project(request, project_name: str, payload: ProjectUpdateSchema):
         return 404, {"message": f"Could not find object: {e}"}
     except Exception as e:
         return 400, {"message": f"An error occurred: {e}"}
-
-# ---
-# NO CHANGES NEEDED BELOW THIS LINE, but I include them for completeness
-# ---
 
 @project_router.get("/my-project/", response={200: ProjectOutSchema, 404: MessageSchema})
 def get_my_project(request):

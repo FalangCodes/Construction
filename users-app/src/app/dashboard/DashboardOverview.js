@@ -68,7 +68,7 @@ export default function DashboardPage() {
         );
     }
     
-    const PIE_COLORS = ['#0088FE', '#00C49F', '#da4e16ff', '#FF8042'];
+    const PIE_COLORS = ['#0088FE', '#0e8d43ff', '#da4e16ff', '#666666ff'];
 
     return (
         <div className="container-fluid mt-4 dashboard-page">

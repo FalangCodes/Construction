@@ -31,7 +31,7 @@ export default function MaintainQuotesPage() {
     const handleOpenApproveModal = (quote) => {
         setQuoteToApprove(quote);
         setProjectFormData({
-            project_id: `PROJ-${quote.full_name.split(' ')[0].toUpperCase()}-${new Date().getFullYear()}`,
+            project_name: `PROJ-${quote.full_name.split(' ')[0].toUpperCase()}-${new Date().getFullYear()}`,
             location: quote.site_location || '',
         });
         setShowApproveModal(true);
@@ -83,7 +83,7 @@ export default function MaintainQuotesPage() {
 
         try {
             const newProjectPayload = {
-                project_id: projectFormData.project_id,
+                project_name: projectFormData.project_name,
                 manager: projectFormData.manager,
                 location: projectFormData.location,
                 budget: parseFloat(projectFormData.budget),
@@ -236,8 +236,8 @@ export default function MaintainQuotesPage() {
                                     <p>You are creating a project for the quote requested by <strong>{quoteToApprove.full_name}</strong>.</p>
                                     <div className="row g-3">
                                         <div className="col-md-6">
-                                            <label className="form-label">Project ID</label>
-                                            <input type="text" className="form-control" name="project_id" value={projectFormData.project_id || ''} onChange={handleModalInputChange} required />
+                                            <label className="form-label">Project Name</label>
+                                            <input type="text" className="form-control" name="project_name" value={projectFormData.project_name || ''} onChange={handleModalInputChange} required />
                                         </div>
                                         <div className="col-md-6">
                                             <label className="form-label">Location</label>

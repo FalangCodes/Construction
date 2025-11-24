@@ -94,7 +94,7 @@ export default function Navbar() {
           {!isDashboard && pathname === "/" && (
             <div className="d-none d-lg-flex">
               <Link href="/login">
-                <button className="signin-button btn" type="button" style={{ borderColor: 'rgb(23, 110, 160)' }}>Admin SignIn</button>
+                <button className="signin-button btn" type="button" style={{ borderColor: 'rgb(23, 110, 160)' }}>Sign In</button>
               </Link>
             </div>
           )}

@@ -5,16 +5,18 @@ import { revalidateTag } from 'next/cache';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-function getAuthHeader() {
-    const token = cookies().get('authToken')?.value;
+async function getAuthHeader() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('authToken')?.value;
     return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 // Fetch all vehicles/equipment
 export async function fetchVehicles() {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/vehicles`, {
         cache: "no-store",
-        headers: getAuthHeader(),
+        headers: headers,
         next: { tags: ['vehicles'] }
     });
     if (!res.ok) {
@@ -25,9 +27,10 @@ export async function fetchVehicles() {
 
 // Fetch a single vehicle by ID
 export async function fetchVehicleById(vehicleId) {
+    const headers = await getAuthHeader();
      const res = await fetch(`${API_BASE_URL}/vehicles/${vehicleId}`, {
         cache: "no-store",
-        headers: getAuthHeader(),
+        headers: headers,
         next: { tags: [`vehicle_${vehicleId}`] }
     });
     if (!res.ok) {
@@ -39,9 +42,10 @@ export async function fetchVehicleById(vehicleId) {
 
 // Fetch all vehicle/equipment types
 export async function fetchVehicleTypes() {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/vehicles/types`, {
         cache: "no-store", // Or use tags if types change rarely
-        headers: getAuthHeader(),
+        headers: headers,
         next: { tags: ['vehicle_types'] }
     });
     if (!res.ok) {
@@ -52,10 +56,11 @@ export async function fetchVehicleTypes() {
 
 // Create a new vehicle/equipment
 export async function createVehicle(vehicleData) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/vehicles`, {
         method: 'POST',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(vehicleData),
@@ -70,10 +75,11 @@ export async function createVehicle(vehicleData) {
 
 // Update an existing vehicle/equipment
 export async function updateVehicle(vehicleId, vehicleData) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/vehicles/${vehicleId}`, {
         method: 'PUT',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(vehicleData),
@@ -89,9 +95,10 @@ export async function updateVehicle(vehicleId, vehicleData) {
 
 // Delete a vehicle/equipment
 export async function deleteVehicle(vehicleId) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/vehicles/${vehicleId}`, {
         method: 'DELETE',
-        headers: getAuthHeader(),
+        headers: headers,
     });
      if (!res.ok && res.status !== 204) {
         const errorData = await res.json().catch(() => ({}));

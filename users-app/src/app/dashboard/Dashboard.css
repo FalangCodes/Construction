@@ -10,16 +10,17 @@
 }
 
 .kpi-card .bg-primary { background-color: #0d6efd !important; }
-.kpi-card .bg-warning { background-color: #ffc107 !important; }
+.kpi-card .bg-warning { background-color: #fd7e14 !important; }
 .kpi-card .bg-success { background-color: #198754 !important; }
 .kpi-card .bg-info { background-color: #0dcaf0 !important; }
 
 
-.badge.bg-diesel { color: #fd7e14 !important; }
-.badge.bg-maintenance { color: #6f42c1 !important; }
-.badge.bg-creditor { color: #20c997 !important; }
+.badge.bg-diesel { color: #da4e16ff !important; }
+.badge.bg-maintenance { color: #666666ff !important; }
+.badge.bg-supplier { color: #0e8d43ff !important; }
+.badge.bg-other { color: #0d6efd !important; }
 
-.badge.bg-diesel , .badge.bg-maintenance , .badge.bg-creditor{font-size: 15px;}
+.badge.bg-diesel , .badge.bg-maintenance , .badge.bg-supplier, .badge.bg-other {font-size: 15px;}
 
 
 @media (max-width: 1120px) { 

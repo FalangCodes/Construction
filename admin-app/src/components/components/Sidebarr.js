@@ -60,6 +60,8 @@ export default function Sidebarr() {
         { href: "/dashboard/admin/maintain-finance", icon: "bi-cash-stack", text: "Maintain Finance" },
         { href: "/dashboard/admin/maintain-monthly-reports", icon: "bi-calendar-month", text: "Monthly Reports" },
         { href: "/dashboard/admin/maintain-accounts", icon: "bi-person-badge", text: "Maintain Accounts" },
+        { href: "/dashboard/admin/maintain-workforce", icon: "bi-people", text: "Maintain Workforce" },
+        { href: "/dashboard/admin/attendance-records", icon: "bi-people-fill", text: "Attendance Records" },
     ];
 
     // --- REMOVED 'displayedLinks' constant ---

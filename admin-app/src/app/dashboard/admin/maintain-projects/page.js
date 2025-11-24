@@ -11,12 +11,14 @@ import {
   fetchWorkflows,
 } from "@/lib/api/projects";
 import { createWorkflow, updateWorkflow, deleteWorkflow } from "@/lib/api/workflows";
+import { fetchClients, createClient } from "@/lib/api/clients"; // NEW IMPORT
 import VehiclesTable from "@/components/components/VehiclesTable";
 import styles from "../../projects/Projects.module.css";
 
 export default function MaintainProjectsPage() {
   const { data: projects, error, isLoading } = useSWR("projects", fetchProjects);
   const { data: managers } = useSWR("managers", fetchManagers);
+  const { data: clients } = useSWR("clients", fetchClients); // NEW DATA
 
   const [editingRow, setEditingRow] = useState(null);
   const [editedData, setEditedData] = useState({});
@@ -28,9 +30,13 @@ export default function MaintainProjectsPage() {
   const [showAddWorkflowModal, setShowAddWorkflowModal] = useState(false);
   const [currentProject, setCurrentProject] = useState(null);
   const [detailsView, setDetailsView] = useState("workflows");
-  const [searchQuery, setSearchQuery] = useState(""); // ADDED
-  
+  const [searchQuery, setSearchQuery] = useState("");
 
+  // --- NEW: State for "Add Project" Modal ---
+  const [isAddingClient, setIsAddingClient] = useState(false);
+  const [newClientData, setNewClientData] = useState({
+      company_name: '', contact_person_name: '', contact_email: '', contact_phone: ''
+  });
 
   // --- NEW: State for workflow editing ---
   const [editingWorkflowId, setEditingWorkflowId] = useState(null);
@@ -41,7 +47,6 @@ export default function MaintainProjectsPage() {
   const [workflowToDelete, setWorkflowToDelete] = useState(null);
   const [deleteConfirmationNumber, setDeleteConfirmationNumber] = useState('');
   const [userDeleteInput, setUserDeleteInput] = useState('');
-
 
   useEffect(() => {
     if (feedback.message) {
@@ -72,11 +77,9 @@ export default function MaintainProjectsPage() {
     setFeedback({ message: "", type: "" });
     try {
       const payload = {
-        manager: editedData.manager,
-
+        manager_id: editedData.manager_id, // Send ID explicitly
         budget: parseFloat(editedData.budget),
       };
-      console.log(editedData);
       await patchProject(id, payload);
       mutate("projects");
       setFeedback({ message: "Project updated successfully!", type: "success" });
@@ -90,27 +93,56 @@ export default function MaintainProjectsPage() {
     }
   };
 
+  // --- UPDATED: New Project Handler ---
   async function handleNewProjectSubmit(event) {
     event.preventDefault();
+    setIsSaving(true);
     const formData = new FormData(event.target);
-    const formObject = Object.fromEntries(formData);
-    const newProject = {
-      project_name: formObject.projectName,
-      manager: formObject.manager,
-      location: formObject.location,
-      budget: parseFloat(formObject.budget),
-      initiation_date: new Date().toISOString().split("T")[0],
-      end_date: formObject.end_date,
-      total_spending: 0.0,
-    };
+    
     try {
-      await createProject(newProject);
-      setShowAddModal(false);
-      mutate("projects");
-      setFeedback({ message: "Project created successfully!", type: "success" });
+        let finalClientId = formData.get("client_id");
+
+        // 1. If adding a new client inline
+        if (isAddingClient) {
+             const clientPayload = {
+                 company_name: newClientData.company_name,
+                 contact_person_name: newClientData.contact_person_name,
+                 contact_email: newClientData.contact_email,
+                 contact_phone: newClientData.contact_phone
+             };
+             const clientRes = await createClient(clientPayload);
+             finalClientId = clientRes.id;
+             mutate("clients");
+        }
+
+        if (!finalClientId) throw new Error("Client is required.");
+
+        // 2. Create Project
+        const newProject = {
+            project_name: formData.get("projectName"),
+            client_id: parseInt(finalClientId),
+            manager_id: formData.get("manager") || null,
+            location: formData.get("location"),
+            budget: parseFloat(formData.get("budget")),
+            initiation_date: formData.get("initiation_date") || new Date().toISOString().split("T")[0],
+            end_date: formData.get("end_date") || null,
+            description: formData.get("description")
+        };
+
+        await createProject(newProject);
+        setShowAddModal(false);
+        mutate("projects");
+        setFeedback({ message: "Project created successfully!", type: "success" });
+        
+        // Reset local state
+        setIsAddingClient(false);
+        setNewClientData({ company_name: '', contact_person_name: '', contact_email: '', contact_phone: '' });
+
     } catch (error) {
       console.error("Create error:", error);
-      setFeedback({ message: "Failed to create project.", type: "error" });
+      setFeedback({ message: error.message || "Failed to create project.", type: "error" });
+    } finally {
+        setIsSaving(false);
     }
   }
 
@@ -129,6 +161,7 @@ export default function MaintainProjectsPage() {
     }
   };
 
+  // ... (Keep existing Workflow Handlers: handleOpenAddWorkflowModal, handleNewWorkflowSubmit, handleWorkflowEdit, etc.) ...
   const handleOpenAddWorkflowModal = (project) => {
     setCurrentProject(project);
     setShowAddWorkflowModal(true);
@@ -228,10 +261,10 @@ export default function MaintainProjectsPage() {
       setIsSaving(false);
     }
   };
+
   const handleSearch = () => {
     console.log("Searching for:", searchQuery);
   };
-
 
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
@@ -242,6 +275,11 @@ export default function MaintainProjectsPage() {
       case "on_hold": return "text-warning fw-bold";
       default: return "text-dark fw-bold";
     }
+  };
+
+  // --- New Client Input Handler ---
+  const handleClientInputChange = (e) => {
+      setNewClientData({...newClientData, [e.target.name]: e.target.value});
   };
 
   if (isLoading) {
@@ -260,44 +298,39 @@ export default function MaintainProjectsPage() {
     <div className="container-fluid mt-5 maintain-projects" aria-label="Maintain Projects Page">
       <div className="mb-5">
         <h1 className="fw-bold" style={{ borderBottom: "2px solid #dee2e6", paddingBottom: "10px", marginTop: "70px" }}>Maintain Projects</h1>
-   <div className="row align-items-center justify-content-between" style={{ marginTop: "20px" }}>
-  <div className="col-auto">
-    <button
-      className="btn btn-primary add-project-btn"
-      onClick={() => setShowAddModal(true)}
-      title="Add a new project"
-    >
-      <i className="bi bi-plus-circle me-2"></i>
-      Add New Project
-    </button>
-  </div>
+        <div className="row align-items-center justify-content-between" style={{ marginTop: "20px" }}>
+          <div className="col-auto">
+            <button
+              className="btn btn-primary add-project-btn"
+              onClick={() => setShowAddModal(true)}
+              title="Add a new project"
+            >
+              <i className="bi bi-plus-circle me-2"></i>
+              Add New Project
+            </button>
+          </div>
 
-  <div className={`${styles.searchContainer} col-auto d-flex`}>
-    <input
-      type="text"
-      placeholder="Search Project"
-      value={searchQuery}
-      onChange={(e) => setSearchQuery(e.target.value)}
-      onKeyPress={(e) => {
-        if (e.key === "Enter") {
-          handleSearch();
-        }
-      }
-    }
-      className={styles.searchInput}
-    />
-  </div>
-</div>
-
+          <div className={`${styles.searchContainer} col-auto d-flex`}>
+            <input
+              type="text"
+              placeholder="Search Project"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => { if (e.key === "Enter") handleSearch(); }}
+              className={styles.searchInput}
+            />
+          </div>
+        </div>
       </div>
 
+      {/* --- Projects Table --- */}
       <div className="table-responsive shadow-sm rounded-4 border mt-3" role="region" aria-label="Projects Table" style={{ marginBottom: "20px" }}>
         {feedback.message && (<div className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-danger'}`} role="alert">{feedback.message}</div>)}
         <table className="table table-bordered align-middle mb-0">
           <thead className="table-secondary">
             <tr>
-              <th>Project ID</th>
-              <th>Manager</th>
+              <th>Project Name</th>
+              <th>Client</th>
               <th>Start Date</th>
               <th>Deadline</th>
               <th>Location</th>
@@ -308,12 +341,10 @@ export default function MaintainProjectsPage() {
           </thead>
           <tbody>
             {(() => {
-              // Filter projects based on search query
               const filteredProjects = projects?.filter(project =>
                 project.project_name.toLowerCase().includes(searchQuery.toLowerCase())
               ) || [];
 
-              // Show "No results" message if empty
               if (filteredProjects.length === 0 && searchQuery) {
                 return (
                   <tr>
@@ -322,12 +353,7 @@ export default function MaintainProjectsPage() {
                         <i className="bi bi-search" style={{ fontSize: '3rem', color: '#999' }}></i>
                         <h5 className="mt-3">No projects found</h5>
                         <p className="text-muted">Try searching with a different project name</p>
-                        <button
-                          onClick={() => setSearchQuery("")}
-                          className="btn btn-primary btn-sm"
-                        >
-                          Clear Search
-                        </button>
+                        <button onClick={() => setSearchQuery("")} className="btn btn-primary btn-sm">Clear Search</button>
                       </div>
                     </td>
                   </tr>
@@ -337,20 +363,9 @@ export default function MaintainProjectsPage() {
                 <React.Fragment key={project.project_name}>
                   <tr>
                     <td>{project.project_name}</td>
-                    <td>
-                      {editingRow === project.project_name ? (
-                        <select name="manager" value={editedData.manager || ""} onChange={handleChange} className="form-select">
-                          <option value="">-- Select Manager --</option>
-                          {managers?.map((m) => (
-                            <option key={m.manager_id} value={m.manager_id}>{m.manager_name} {m.manager_surname}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span>{project.manager_name} {project.manager_surname}</span>
-                      )}
-                    </td>
+                    <td>{project.client_name}</td>
                     <td>{project.initiation_date}</td>
-                    <td>{project.end_date || "2025-12-31"}</td>
+                    <td>{project.end_date || "-"}</td>
                     <td>{project.location}</td>
                     <td>
                       {editingRow === project.project_name ? (<input type="number" name="budget" value={editedData.budget} onChange={handleChange} className="form-control" />) : (parseFloat(project.budget).toFixed(2))}
@@ -447,11 +462,98 @@ export default function MaintainProjectsPage() {
         </table>
       </div>
 
-      {showAddModal && (<div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}><div className="modal-dialog modal-lg modal-dialog-centered" style={{ marginLeft: "300px" }}><div className="modal-content shadow"><div className="modal-header" style={{ backgroundColor: "rgba(79, 146, 177, 1)" }}><h5 className="modal-title">Add New Project</h5><button type="button" className="btn-close text-white" aria-label="Close modal" onClick={() => setShowAddModal(false)}></button></div><form className="modal-body" onSubmit={handleNewProjectSubmit}><div className="row g-3"><div className="col-md-6"><label className="form-label" htmlFor="projectNameInput">Project Name</label><input type="text" className="form-control" name="projectName" id="projectNameInput" placeholder="Enter project name" /></div><div className="col-md-6"><label className="form-label" htmlFor="managerInput">Manager</label><select className="form-control" id="managerInput" name="manager" ><option value="">-- Select a manager --</option>{managers?.map((m) => (<option key={m.manager_id} value={m.manager_id}>{m.manager_name} {m.manager_surname}</option>))}</select></div><div className="col-md-6"><label className="form-label" htmlFor="locationInput">Location</label><input type="text" className="form-control" name="location" id="locationInput" placeholder="Enter location" /></div><div className="col-md-6"><label className="form-label" htmlFor="budgetInput">Budget (R)</label><input type="number" className="form-control" name="budget" id="budgetInput" placeholder="Enter budget" /></div><div className="col-md-6"><label className="form-label" htmlFor="endDateInput">End Date</label><input type="date" className="form-control" name="end_date" id="endDateInput" placeholder="Enter end date" /></div><div className="modal-footer"><button className="btn btn-primary" title="Save Project" type="submit"><i className="bi bi-check-circle-fill me-1"></i>Save Project</button><button type="button" className="btn btn-secondary" onClick={() => setShowAddModal(false)} title="Cancel adding project"><i className="bi bi-x-circle-fill me-1"></i>Cancel</button></div></div></form></div></div></div>)}
+      {/* --- UPDATED: Add Project Modal with Client Logic --- */}
+      {showAddModal && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered" style={{ marginLeft: "300px" }}>
+            <div className="modal-content shadow">
+              <div className="modal-header" style={{ backgroundColor: "rgba(79, 146, 177, 1)" }}>
+                <h5 className="modal-title text-white">Add New Project</h5>
+                <button type="button" className="btn-close text-white" aria-label="Close modal" onClick={() => setShowAddModal(false)}></button>
+              </div>
+              <form className="modal-body" onSubmit={handleNewProjectSubmit}>
+                
+                {/* CLIENT SELECTION SECTION */}
+                <div className="mb-3 border p-3 rounded bg-light">
+                    <div className="d-flex justify-content-between mb-2">
+                        <label className="form-label fw-bold">Client Details</label>
+                        <div className="form-check form-switch">
+                            <input className="form-check-input" type="checkbox" checked={isAddingClient} onChange={() => setIsAddingClient(!isAddingClient)} />
+                            <label className="form-check-label small">New Client?</label>
+                        </div>
+                    </div>
+                    
+                    {!isAddingClient ? (
+                        <select className="form-select" name="client_id" required>
+                            <option value="">-- Select Client --</option>
+                            {clients?.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
+                        </select>
+                    ) : (
+                        <div className="row g-2">
+                            <div className="col-6"><input className="form-control" name="company_name" placeholder="Company Name *" onChange={handleClientInputChange} required /></div>
+                            <div className="col-6"><input className="form-control" name="contact_person_name" placeholder="Contact Person *" onChange={handleClientInputChange} required /></div>
+                            <div className="col-6"><input className="form-control" name="contact_email" type="email" placeholder="Email *" onChange={handleClientInputChange} required /></div>
+                            <div className="col-6"><input className="form-control" name="contact_phone" placeholder="Phone *" onChange={handleClientInputChange} required /></div>
+                        </div>
+                    )}
+                </div>
 
+                {/* PROJECT DETAILS */}
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="projectNameInput">Project Name *</label>
+                    <input type="text" className="form-control" name="projectName" id="projectNameInput" placeholder="Enter project name" required />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="managerInput">Manager</label>
+                    <select className="form-control" id="managerInput" name="manager">
+                      <option value="">-- Select a manager --</option>
+                      {managers?.map((m) => (
+                        <option key={m.manager_id} value={m.manager_id}>{m.manager_name} {m.manager_surname} {m.project ? `(Busy on ${m.project.project_name})` : ''}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="locationInput">Location *</label>
+                    <input type="text" className="form-control" name="location" id="locationInput" placeholder="Enter location" required />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="budgetInput">Budget (R) *</label>
+                    <input type="number" step="0.01" className="form-control" name="budget" id="budgetInput" placeholder="Enter budget" required />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="startDateInput">Start Date</label>
+                    <input type="date" className="form-control" name="initiation_date" id="startDateInput" />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label" htmlFor="endDateInput">Deadline</label>
+                    <input type="date" className="form-control" name="end_date" id="endDateInput" />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label">Description</label>
+                    <textarea className="form-control" name="description" rows="2"></textarea>
+                  </div>
+                </div>
+
+                <div className="modal-footer mt-3">
+                  <button className="btn btn-primary" title="Save Project" type="submit" disabled={isSaving}>
+                    {isSaving ? <span className="spinner-border spinner-border-sm me-2"></span> : <i className="bi bi-check-circle-fill me-1"></i>}
+                    Save Project
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowAddModal(false)} title="Cancel">
+                    <i className="bi bi-x-circle-fill me-1"></i>Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- Existing Workflow Modal --- */}
       {showAddWorkflowModal && currentProject && (<div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}><div className="modal-dialog modal-dialog-centered" style={{ marginLeft: "400px" }}><div className="modal-content shadow"><div className="modal-header bg-primary"><h5 className="modal-title">Add New Workflow for {currentProject.project_name}</h5><button type="button" className="btn-close btn-close-white" aria-label="Close modal" onClick={handleCloseAddWorkflowModal}></button></div><form className="modal-body" onSubmit={handleNewWorkflowSubmit}><div className="row g-3"><div className="col-12"><label className="form-label" htmlFor="workflowNameInput">Workflow Name</label><input type="text" className="form-control" name="workflowName" id="workflowNameInput" placeholder="Enter workflow name" required /></div><div className="col-md-6"><label className="form-label" htmlFor="workflowBudgetInput">Budget (R)</label><input type="number" step="0.01" className="form-control" name="workflowBudget" id="workflowBudgetInput" placeholder="Enter budget" required /></div><div className="col-md-6"><label className="form-label" htmlFor="statusInput">Status</label><select className="form-select" name="status" id="statusInput" defaultValue="not_started" required><option value="not_started">Not Started</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="delayed">Delayed</option><option value="on_hold">On Hold</option></select></div></div><div className="modal-footer mt-3"><button className="btn btn-primary" title="Save Workflow" type="submit" disabled={isSaving}>{isSaving ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : <><i className="bi bi-check-circle-fill me-1"></i>Save Workflow</>}</button><button type="button" className="btn btn-secondary" onClick={handleCloseAddWorkflowModal} title="Cancel adding workflow"><i className="bi bi-x-circle-fill me-1"></i>Cancel</button></div></form></div></div></div>)}
 
-      {/* --- NEW: Delete Confirmation Modal --- */}
+      {/* --- Existing Delete Modal --- */}
       {showDeleteModal && workflowToDelete && (
         <div className="modal show d-block" tabIndex="-1" role="dialog" style={{ backgroundColor: "rgba(0, 0, 0, 0.45)" }}>
           <div className="modal-dialog modal-dialog-centered" role="document">
@@ -489,4 +591,3 @@ export default function MaintainProjectsPage() {
     </div>
   );
 }
-
