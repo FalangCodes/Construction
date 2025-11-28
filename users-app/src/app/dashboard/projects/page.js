@@ -1,752 +1,246 @@
-"use client";
-import React,{ useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { fetchDashboardProjects } from "@/lib/api/projects";
-import { fetchFinanceRecords } from "@/lib/api/finance";
-import { Bar, Line , Pie } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  PointElement,
-  ArcElement,
-} from "chart.js";
-import styles from "./Projects.module.css";
+// users-app/src/app/dashboard/projects/page.js
+'use client';
 
-// Register the necessary components for Chart.js
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  LineElement,
-  PointElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend
-);
-
-const useIsMobile = (breakpoint = 768) => {
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const handleResize = () => {
-            setIsMobile(window.innerWidth < breakpoint);
-        };
-
-        handleResize();
-
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, [breakpoint]);
-    return isMobile;
-};
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { fetchMyProject } from '@/lib/api/projects';
+import { fetchProjectWorkflows } from '@/lib/api/workflows';
+import { fetchVehicles } from '@/lib/api/vehicles';
+import LoadingScreen from '@/components/components/LoadingScreen';
+import styles from './Projects.module.css';
 
 export default function ProjectsDashboard() {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [financialRecords, setFinancialRecords] = useState([]);
-  const [expandedProjects, setExpandedProjects] = useState({});
-  const [selectedMonth, setSelectedMonth] = useState(null);
-  const [showMonthModal, setShowMonthModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const router = useRouter();
-  const isMobile = useIsMobile();
+    const [project, setProject] = useState(null);
+    const [workflows, setWorkflows] = useState([]);
+    const [vehicles, setVehicles] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-  const toggleProjectAnalytics = (projectId) => {
-    setExpandedProjects(prev => ({
-      ...prev,
-      [projectId]: !prev[projectId]
-    }));
-  };
+    useEffect(() => {
+        const loadDashboardData = async () => {
+            try {
+                // 1. Fetch Project Details
+                const projectData = await fetchMyProject();
+                if (!projectData) throw new Error("No project assigned to your account.");
+                setProject(projectData);
 
-  const handleSearch = () => {
-    console.log("Searching for:", searchQuery);
-  };
+                // 2. Fetch Related Data (Parallel)
+                const [wfData, vehicleData] = await Promise.all([
+                    fetchProjectWorkflows(projectData.project_name),
+                    fetchVehicles() 
+                ]);
 
-  const handleMonthClick = (monthLabel, projectId) => {
-    setSelectedMonth({ month: monthLabel, projectId: projectId });
-    setShowMonthModal(true);
-  };
+                setWorkflows(wfData);
+                
+                // Filter vehicles
+                const myVehicles = vehicleData.filter(v => v.assigned_project_id === projectData.project_name);
+                setVehicles(myVehicles);
 
-  const closeMonthModal = () => {
-    setShowMonthModal(false);
-    setSelectedMonth(null);
-  };
+            } catch (err) {
+                console.error("Dashboard Load Error:", err);
+                setError(err.message || "Failed to load dashboard.");
+            } finally {
+                setLoading(false);
+            }
+        };
 
-  useEffect(() => {
-    const loadProjects = async () => {
-      try {
-        const data = await fetchDashboardProjects();
-        setProjects(data);
-      } catch (err) {
-        setError("Could not load projects. Please try again later.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProjects();
-  }, []);
+        loadDashboardData();
+    }, []);
 
-  useEffect(() => {
-    const loadFinancialRecords = async () => {
-      try {
-        const data = await fetchFinanceRecords();
-        setFinancialRecords(data);
-      } catch (err) {
-        console.error("Error loading financial records:", err);
-      }
-    };
-    loadFinancialRecords();
-  }, []);
+    if (loading) return <LoadingScreen icon="bi-building-gear" message="Loading Command Center..." />;
+    if (error) return <div className="alert alert-danger m-4 shadow-sm border-0">{error}</div>;
+    if (!project) return <div className="alert alert-warning m-4 shadow-sm border-0">No project found.</div>;
 
-  if (loading) {
+    // --- KPI CALCULATIONS ---
+    const budgetUsage = project.budget > 0 ? (project.total_spending / project.budget) * 100 : 0;
+    const activeWorkflows = workflows.filter(w => w.status === 'in_progress').length;
+    const operationalVehicles = vehicles.filter(v => v.is_operational).length;
+    
+    // Days Remaining Logic
+    const today = new Date();
+    const endDate = new Date(project.end_date);
+    const diffTime = endDate - today;
+    const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
     return (
-      <div
-        className="d-flex flex-column align-items-center justify-content-center"
-        style={{ height: "80vh" }}
-      >
-        <div
-          className="spinner-border text-primary mb-3"
-          role="status"
-          style={{ width: "4rem", height: "4rem" }}
-        >
-          <span className="visually-hidden">Loading...</span>
-        </div>
-        <i
-          className="bi bi-bar-chart-line text-primary"
-          style={{ fontSize: "2rem" }}
-        ></i>
-        <p className="mt-2 fw-bold">Constructing Projects...</p>
-      </div>
-    );
-  }
+        <div className={styles.container}>
+            {/* HEADER */}
+            <h1 className={styles.mainTitle}>Project Command Center</h1>
+            <div className={styles.headerWrapper}>
+                <div>
+                    <div className={styles.superTitle}>Site Operations Center</div>
+                    <h1 className={styles.pageTitle}>{project.project_name}</h1>
+                    <div className={styles.locationBadge}>
+                        <i className="bi bi-geo-alt-fill"></i> {project.location}
+                    </div>
+                </div>
+                <div className={styles.managerBadge}>
+                    <span className={styles.managerLabel}>Project Manager</span>
+                    <span className={styles.managerName}>{project.manager_full_name}</span>
+                </div>
+            </div>
 
-  if (error) {
-    return <div className={styles.error}>{error}</div>;
-  }
-
-  const chartOptions = {
-    indexAxis: isMobile ? 'y' : 'x', 
-    responsive: true,
-    maintainAspectRatio: false, 
-    plugins: {
-      legend: { position: "top" },
-      title: { display: true, text: "Project Financials: Budget vs. Spending" },
-    },
-    scales: {
-      y: {},
-    },
-  };
-
-  return (
-    <div className={`${styles.dashboardContainer} container`}>
-      <div className={styles.dashboardHeader}>
-        <h1>Projects Dashboard</h1>
-        <div className={styles.searchContainer}>
-          <input
-            type="text"
-            placeholder="Search Project"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={(e) => {
-              if (e.key === 'Enter') {
-                handleSearch();
-              }
-            }}
-            className={styles.searchInput}
-          />
-          <button 
-            onClick={handleSearch}
-            className={styles.searchButton}
-          >
-            Search
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.projectsList}>
-        {(() => {
-          const filteredProjects = projects.filter(project => 
-            project.project_name.toLowerCase().includes(searchQuery.toLowerCase())
-          );
-
-          if (filteredProjects.length === 0) {
-            return (
-              <div className={styles.noResults}>
-                <i className="bi bi-search" style={{ fontSize: '3rem', color: '#999' }}></i>
-                <h3>No projects found</h3>
-                <p>Try searching with a different project name</p>
-                {searchQuery && (
-                  <button 
-                    onClick={() => setSearchQuery("")}
-                    className={styles.clearSearchButton}
-                  >
-                    Clear Search
-                  </button>
-                )}
-              </div>
-            );
-          }
-
-          return filteredProjects.map((project) => {
-            const spendingPercentage =
-              project.budget > 0
-                ? (project.total_spending / project.budget) * 100
-                : 0;
-            
-            const isExpanded = expandedProjects[project.project_id];
-
-            return (
-              <div key={project.project_id} className={styles.projectCard}>
-                <div className={`${styles.tableContainer} table-responsive shadow-sm rounded-4`}>
-                  <table className={styles.projectsTable}>
-                    <thead>
-                      <tr>
-                        <th>Project ID</th>
-                        <th>Manager</th>
-                        <th>Location</th>
-                        <th>Workflows</th>
-                        <th>Budget</th>
-                        <th>Spending</th>
-                        <th>Financial Health</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td data-label="Project ID">
-                          <strong>{project.project_id}</strong>
-                        </td>
-                        <td data-label="Manager">{project.manager_name}</td>
-                        <td data-label="Location">{project.location}</td>
-                        <td data-label="Workflows">{project.workflow_count}</td>
-                        <td data-label="Budget">
-                          R {new Intl.NumberFormat().format(project.budget)}
-                        </td>
-                        <td data-label="Spending">
-                          R {new Intl.NumberFormat().format(project.total_spending)}
-                        </td>
-                        <td data-label="Financial Health">
-                          <div className={styles.progressBarContainer}>
-                            <div
-                              className={styles.progressBar}
-                              style={{
-                                width: `${Math.min(spendingPercentage, 100)}%`,
-                                backgroundColor:
-                                  spendingPercentage > 100
-                                    ? "#e74c3c"
-                                    : spendingPercentage > 85
-                                    ? "#f39c12"
-                                    : "#2ecc71",
-                              }}
-                            ></div>
-                          </div>
-                          <span>{spendingPercentage.toFixed(1)}%</span>
-                        </td>
-                      </tr>
-                      
-                      <tr>
-                        <td colSpan="7" className={styles.toggleButtonCell}>
-                          <button
-                            onClick={() => toggleProjectAnalytics(project.project_id)}
-                            className={styles.toggleButton}
-                          >
-                            {isExpanded ? '▲ Hide Analytics' : '▼ Click here to View Analytics'}
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+            {/* KPI GRID */}
+            <div className={styles.kpiGrid}>
+                {/* Health Card */}
+                <div className={styles.kpiCard}>
+                    <div className={styles.kpiLabel}>Budget Health</div>
+                    <div className={styles.kpiValue} style={{color: budgetUsage > 100 ? '#ef4444' : '#0f172a'}}>
+                        {budgetUsage.toFixed(1)}%
+                    </div>
+                    <div className={styles.kpiSubtext} style={{color: budgetUsage > 100 ? '#ef4444' : '#22c55e'}}>
+                        <i className={`bi ${budgetUsage > 100 ? 'bi-graph-up-arrow' : 'bi-check-circle-fill'}`}></i>
+                        <span>R {project.total_spending.toLocaleString()} spent</span>
+                    </div>
                 </div>
 
-                {isExpanded && (
-                  <div className={styles.projectChartsSection}>
-                    <h3 className={styles.projectChartsTitle}>
-                      {project.project_id} - Detailed Analytics
-                    </h3>
-                    
-                    <div className={styles.chartsWrapper}>
-                      {/* Bar Chart */}
-                      <div className={styles.chartContainer}>
-                        <Bar 
-                          data={{
-                            labels: [project.project_id],
-                            datasets: [
-                              {
-                                label: "Budget",
-                                data: [project.budget],
-                                backgroundColor: "rgba(54, 162, 235, 0.6)",
-                                borderColor: "rgba(54, 162, 235, 1)",
-                                borderWidth: 1,
-                              },
-                              {
-                                label: "Total Spending",
-                                data: [project.total_spending],
-                                backgroundColor: "rgba(255, 99, 132, 0.6)",
-                                borderColor: "rgba(255, 99, 132, 1)",
-                                borderWidth: 1,
-                              },
-                            ],
-                          }} 
-                          options={chartOptions} 
-                        />
-                      </div>
-
-                      {/* Pie Chart */}
-                      <div className={styles.chartContainer}>
-                        <Pie 
-                          data={(() => {
-                            const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
-                            );
-
-                            const categoryTotals = {
-                              diesel: 0,
-                              maintenance: 0,
-                              creditor: 0,
-                            };
-
-                            projectFinancials.forEach((record) => {
-                              const amount = parseFloat(record.amount || 0);
-                              
-                              if (record.category === 'diesel') {
-                                categoryTotals.diesel += amount;
-                              } else if (record.category === 'maintenance') {
-                                categoryTotals.maintenance += amount;
-                              } else if (record.category === 'creditor') {
-                                categoryTotals.creditor += amount;
-                              }
-                            });
-
-                            return {
-                              labels: ['Diesel', 'Maintenance', 'Creditor'],
-                              datasets: [
-                                {
-                                  label: 'Spending by Category',
-                                  data: [
-                                    categoryTotals.diesel,
-                                    categoryTotals.maintenance,
-                                    categoryTotals.creditor,
-                                  ],
-                                  backgroundColor: [
-                                    'rgba(255, 206, 86, 0.6)',
-                                    'rgba(75, 192, 192, 0.6)',
-                                    'rgba(153, 102, 255, 0.6)',
-                                  ],
-                                  borderColor: [
-                                    'rgba(255, 206, 86, 1)',
-                                    'rgba(75, 192, 192, 1)',
-                                    'rgba(153, 102, 255, 1)',
-                                  ],
-                                  borderWidth: 1,
-                                },
-                              ],
-                            };
-                          })()} 
-                          options={{
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                              legend: { 
-                                position: "top",
-                              },
-                              title: { 
-                                display: true, 
-                                text: `${project.project_id} - Financial Breakdown`
-                              },
-                              tooltip: {
-                                callbacks: {
-                                  label: function(context) {
-                                    const label = context.label || '';
-                                    const value = context.parsed || 0;
-                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                                    const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-                                    return `${label}: R ${new Intl.NumberFormat().format(value)} (${percentage}%)`;
-                                  }
-                                }
-                              }
-                            },
-                          }}
-                        />
-                      </div>
+                {/* Operations Card */}
+                <div className={styles.kpiCard}>
+                    <div className={styles.kpiLabel}>Active Phases</div>
+                    <div className={styles.kpiValue}>{activeWorkflows}</div>
+                    <div className={styles.kpiSubtext} style={{color: '#f59e0b'}}>
+                        <i className="bi bi-cone-striped"></i>
+                        <span>In Progress</span>
                     </div>
+                </div>
 
-                    {/* FULL WIDTH LINE CHART - MOVED BELOW */}
-                    <div className={styles.fullWidthChartContainer}>
-                      <Line 
-                        data={(() => {
-                          const projectFinancials = financialRecords.filter(
-                            record => record.project_id === project.project_id
-                          );
-
-                          const monthlyData = {};
-                          
-                          projectFinancials.forEach((record) => {
-                            const date = new Date(record.date);
-                            const monthYear = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                            
-                            if (!monthlyData[monthYear]) {
-                              monthlyData[monthYear] = {
-                                diesel: 0,
-                                maintenance: 0,
-                                creditor: 0,
-                              };
-                            }
-                            
-                            const amount = parseFloat(record.amount || 0);
-                            
-                            if (record.category === 'diesel') {
-                              monthlyData[monthYear].diesel += amount;
-                            } else if (record.category === 'maintenance') {
-                              monthlyData[monthYear].maintenance += amount;
-                            } else if (record.category === 'creditor') {
-                              monthlyData[monthYear].creditor += amount;
-                            }
-                          });
-
-                          const sortedMonths = Object.keys(monthlyData).sort((a, b) => {
-                            return new Date(a) - new Date(b);
-                          });
-
-                          const dieselData = sortedMonths.map(month => monthlyData[month].diesel);
-                          const maintenanceData = sortedMonths.map(month => monthlyData[month].maintenance);
-                          const creditorData = sortedMonths.map(month => monthlyData[month].creditor);
-                          const budgetThreshold = sortedMonths.map(() => project.budget);
-
-                          return {
-                            labels: sortedMonths.length > 0 ? sortedMonths : ['No Data'],
-                            datasets: [
-                              {
-                                label: "Diesel",
-                                data: dieselData,
-                                borderColor: "rgba(255, 206, 86, 1)",
-                                backgroundColor: "rgba(255, 206, 86, 0.2)",
-                                tension: 0.4,
-                                fill: false,
-                              },
-                              {
-                                label: "Maintenance",
-                                data: maintenanceData,
-                                borderColor: "rgba(75, 192, 192, 1)",
-                                backgroundColor: "rgba(75, 192, 192, 0.2)",
-                                tension: 0.4,
-                                fill: false,
-                              },
-                              {
-                                label: "Creditor",
-                                data: creditorData,
-                                borderColor: "rgba(153, 102, 255, 1)",
-                                backgroundColor: "rgba(153, 102, 255, 0.2)",
-                                tension: 0.4,
-                                fill: false,
-                              },
-                              {
-                                label: "Budget Threshold",
-                                data: budgetThreshold,
-                                borderColor: "rgba(231, 76, 60, 1)",
-                                backgroundColor: "rgba(231, 76, 60, 0.1)",
-                                borderWidth: 2,
-                                borderDash: [10, 5],
-                                tension: 0,
-                                fill: false,
-                                pointRadius: 0,
-                              },
-                            ],
-                          };
-                        })()} 
-                        options={{
-                          responsive: true,
-                          maintainAspectRatio: false,
-                          interaction: {
-                            mode: 'index',
-                            intersect: false,
-                          },
-                          onClick: (event, elements, chart) => {
-                            if (elements && elements.length > 0) {
-                              const index = elements[0].index;
-                              const monthLabel = chart.data.labels[index];
-                              handleMonthClick(monthLabel, project.project_id);
-                            }
-                          },
-                          plugins: {
-                            legend: { 
-                              position: "top",
-                            },
-                            title: { 
-                              display: true, 
-                              text: `${project.project_id} - Spending Trends Over Time`
-                            },
-                            tooltip: {
-                              callbacks: {
-                                title: function(context) {
-                                  return context[0].label;
-                                },
-                                label: function(context) {
-                                  const label = context.dataset.label || '';
-                                  const value = context.parsed.y || 0;
-                                  
-                                  if (label === 'Budget Threshold') {
-                                    return `${label}: R ${new Intl.NumberFormat().format(value)}`;
-                                  }
-                                  
-                                  return `${label}: R ${new Intl.NumberFormat().format(value)}`;
-                                },
-                              }
-                            }
-                          },
-                          scales: {
-                            y: {
-                              beginAtZero: true,
-                              title: {
-                                display: true,
-                                text: 'Amount (Rand)'
-                              },
-                              ticks: {
-                                callback: function(value) {
-                                  return 'R ' + new Intl.NumberFormat().format(value);
-                                }
-                              }
-                            },
-                            x: {
-                              title: {
-                                display: true,
-                                text: 'Month (Click buttons below for daily view)'
-                              }
-                            }
-                          },
-                        }}
-                      />
-                      
-                      {/* MONTH BUTTONS */}
-                      <div className={styles.monthSelectionSection}>
-                        <div className={styles.monthButtonsContainer}>
-                          {(() => {
-                            const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
-                            );
-
-                            const monthlyData = {};
-                            
-                            projectFinancials.forEach((record) => {
-                              const date = new Date(record.date);
-                              const monthYear = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                              
-                              if (!monthlyData[monthYear]) {
-                                monthlyData[monthYear] = true;
-                              }
-                            });
-
-                            const sortedMonths = Object.keys(monthlyData).sort((a, b) => {
-                              return new Date(a) - new Date(b);
-                            });
-
-                            if (sortedMonths.length === 0) {
-                              return <p style={{ margin: 0, color: '#999', fontStyle: 'italic' }}>No months available</p>;
-                            }
-
-                            return sortedMonths.map((month) => (
-                              <button
-                                key={month}
-                                className={`${styles.monthButton} ${
-                                  selectedMonth?.month === month && selectedMonth?.projectId === project.project_id
-                                    ? styles.monthButtonActive
-                                    : ''
-                                }`}
-                                onClick={() => handleMonthClick(month, project.project_id)}
-                              >
-                                {month}
-                              </button>
-                            ));
-                          })()}
-                        </div>
-                      </div>
+                {/* Fleet Card */}
+                <div className={styles.kpiCard}>
+                    <div className={styles.kpiLabel}>Fleet Readiness</div>
+                    <div className={styles.kpiValue}>{operationalVehicles} <span style={{fontSize: '1.2rem', color: '#94a3b8'}}>/ {vehicles.length}</span></div>
+                    <div className={styles.kpiSubtext} style={{color: '#3b82f6'}}>
+                        <i className="bi bi-truck"></i>
+                        <span>Operational</span>
                     </div>
+                </div>
 
-                    {/* Daily Breakdown Chart (4th chart) */}
-                    {selectedMonth && selectedMonth.projectId === project.project_id && (
-                      <div className={styles.fullWidthChartContainer}>
-                        <div className={styles.dailyChartHeader}>
-                          <h4>{selectedMonth.month} - Daily Transaction Trends</h4>
-                          <button 
-                            className={styles.closeButton}
-                            onClick={() => {
-                              setSelectedMonth(null);
-                              setShowMonthModal(false);
-                            }}
-                          >
-                            ✕ Close
-                          </button>
-                        </div>
-                        <Line 
-                          data={(() => {
-                            const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
-                            );
+                {/* Timeline Card */}
+                <div className={styles.kpiCard}>
+                    <div className={styles.kpiLabel}>Project Timeline</div>
+                    <div className={styles.kpiValue} style={{color: daysRemaining < 0 ? '#ef4444' : '#0f172a'}}>
+                        {Math.abs(daysRemaining)} <span style={{fontSize: '1.2rem', color: '#94a3b8'}}>Days</span>
+                    </div>
+                    <div className={styles.kpiSubtext} style={{color: daysRemaining < 0 ? '#ef4444' : '#6366f1'}}>
+                        {daysRemaining < 0 ? 'Overdue' : 'Remaining'}
+                    </div>
+                </div>
+            </div>
 
-                            const selectedDate = new Date(selectedMonth.month);
-                            const selectedMonthNum = selectedDate.getMonth();
-                            const selectedYear = selectedDate.getFullYear();
+            {/* --- WORKFLOWS TABLE --- */}
+            <div className={styles.sectionTitle}>
+                <span>Project Scope & Workflows</span>
+            </div>
+            <div className={styles.sectionContainer}>
+                <div className={styles.tableWrapper}>
+                    <table className={styles.table}>
+                        <thead>
+                            <tr>
+                                <th style={{width: '25%'}}>Workflow Phase</th>
+                                <th style={{width: '20%'}}>Timeline</th>
+                                <th style={{width: '35%'}}>Financial Progress</th>
+                                <th style={{width: '20%'}}>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {workflows.length > 0 ? workflows.map(wf => {
+                                const wfSpend = (wf.total_spending / wf.workflow_budget) * 100 || 0;
+                                const isOverdue = new Date(wf.end_date) < new Date() && wf.status !== 'completed';
+                                const statusClass = wf.status ? styles['wf-' + wf.status] : styles['wf-not_started'];
+                                const statusText = wf.status ? wf.status.replace('_', ' ') : 'Not Started';
+                                
+                                return (
+                                    <tr key={wf.id}>
+                                        <td>
+                                            <div style={{fontWeight: 600, color: '#343a40'}}>{wf.workflow_name}</div>
+                                        </td>
+                                        <td>
+                                            <div className={`${styles.date} ${isOverdue ? styles.dateOverdue : ''}`}>
+                                                {wf.end_date ? new Date(wf.end_date).toLocaleDateString() : 'No Date'}
+                                            </div>
+                                            {isOverdue && <div style={{fontSize: '0.7rem', color: '#e03131', marginTop: '4px'}}>Overdue</div>}
+                                        </td>
+                                        <td>
+                                            <div className={styles.progressContainer}>
+                                                <div 
+                                                    className={styles.progressBar} 
+                                                    style={{
+                                                        width: `${Math.min(wfSpend, 100)}%`, 
+                                                        backgroundColor: wfSpend > 100 ? '#fa5252' : '#228be6'
+                                                    }}
+                                                ></div>
+                                            </div>
+                                            <div className={styles.progressText}>
+                                                R {parseFloat(wf.total_spending).toLocaleString()} / R {parseFloat(wf.workflow_budget).toLocaleString()}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span className={`${styles.badge} ${statusClass}`}>
+                                                {statusText}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                );
+                            }) : (
+                                <tr><td colSpan="4" className={styles.noData}>No workflows defined for this project.</td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                            const monthRecords = projectFinancials.filter(record => {
-                              const recordDate = new Date(record.date);
-                              return recordDate.getMonth() === selectedMonthNum && 
-                                     recordDate.getFullYear() === selectedYear;
-                            });
-
-                            const dailyData = {};
-                            
-                            monthRecords.forEach((record) => {
-                              const date = new Date(record.date);
-                              const dayLabel = date.toLocaleDateString('en-US', { 
-                                month: 'short', 
-                                day: 'numeric',
-                              });
-                              
-                              if (!dailyData[dayLabel]) {
-                                dailyData[dayLabel] = {
-                                  diesel: 0,
-                                  maintenance: 0,
-                                  creditor: 0,
-                                  date: date,
-                                };
-                              }
-                              
-                              const amount = parseFloat(record.amount || 0);
-                              
-                              if (record.category === 'diesel') {
-                                dailyData[dayLabel].diesel += amount;
-                              } else if (record.category === 'maintenance') {
-                                dailyData[dayLabel].maintenance += amount;
-                              } else if (record.category === 'creditor') {
-                                dailyData[dayLabel].creditor += amount;
-                              }
-                            });
-
-                            const sortedDays = Object.keys(dailyData).sort((a, b) => {
-                              return dailyData[a].date - dailyData[b].date;
-                            });
-
-                            const dieselData = sortedDays.map(day => dailyData[day].diesel);
-                            const maintenanceData = sortedDays.map(day => dailyData[day].maintenance);
-                            const creditorData = sortedDays.map(day => dailyData[day].creditor);
-                            const budgetThreshold = sortedDays.map(() => project.budget);
-
-                            return {
-                              labels: sortedDays.length > 0 ? sortedDays : ['No Data'],
-                              datasets: [
-                                {
-                                  label: "Diesel",
-                                  data: dieselData,
-                                  borderColor: "rgba(255, 206, 86, 1)",
-                                  backgroundColor: "rgba(255, 206, 86, 0.2)",
-                                  tension: 0.4,
-                                  fill: false,
-                                },
-                                {
-                                  label: "Maintenance",
-                                  data: maintenanceData,
-                                  borderColor: "rgba(75, 192, 192, 1)",
-                                  backgroundColor: "rgba(75, 192, 192, 0.2)",
-                                  tension: 0.4,
-                                  fill: false,
-                                },
-                                {
-                                  label: "Creditor",
-                                  data: creditorData,
-                                  borderColor: "rgba(153, 102, 255, 1)",
-                                  backgroundColor: "rgba(153, 102, 255, 0.2)",
-                                  tension: 0.4,
-                                  fill: false,
-                                },
-                                {
-                                  label: "Budget Threshold",
-                                  data: budgetThreshold,
-                                  borderColor: "rgba(231, 76, 60, 1)",
-                                  backgroundColor: "rgba(231, 76, 60, 0.1)",
-                                  borderWidth: 2,
-                                  borderDash: [10, 5],
-                                  tension: 0,
-                                  fill: false,
-                                  pointRadius: 0,
-                                },
-                              ],
-                            };
-                          })()} 
-                          options={{
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            interaction: {
-                              mode: 'index',
-                              intersect: false,
-                            },
-                            plugins: {
-                              legend: { 
-                                position: "top",
-                              },
-                              title: { 
-                                display: true, 
-                                text: `Daily Breakdown - ${selectedMonth.month}`
-                              },
-                              tooltip: {
-                                callbacks: {
-                                  title: function(context) {
-                                    return context[0].label;
-                                  },
-                                  label: function(context) {
-                                    const label = context.dataset.label || '';
-                                    const value = context.parsed.y || 0;
-                                    return `${label}: R ${new Intl.NumberFormat().format(value)}`;
-                                  },
-                                }
-                              }
-                            },
-                            scales: {
-                              y: {
-                                beginAtZero: true,
-                                title: {
-                                  display: true,
-                                  text: 'Amount (Rand)'
-                                },
-                                ticks: {
-                                  callback: function(value) {
-                                    return 'R ' + new Intl.NumberFormat().format(value);
-                                  }
-                                }
-                              },
-                              x: {
-                                title: {
-                                  display: true,
-                                  text: 'Date'
-                                },
-                                ticks: {
-                                  maxRotation: 45,
-                                  minRotation: 45,
-                                  autoSkip: true,
-                                  maxTicksLimit: 10,
-                                  font: {
-                                    size: 11,
-                                    weight: 'bold'
-                                  }
-                                }
-                              }
-                            },
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          });
-        })()}
-      </div>
-    </div>
-  );
+            {/* --- ASSETS TABLE --- */}
+            <div className={styles.sectionTitle}>
+                <span>Site Assets & Equipment</span>
+            </div>
+            <div className={styles.sectionContainer}>
+                <div className={styles.tableWrapper}>
+                    <table className={styles.table}>
+                        <thead>
+                            <tr>
+                                <th>Asset ID</th>
+                                <th>Type / Details</th>
+                                <th>Service Due</th>
+                                <th>Status</th>
+                                <th>Quick Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {vehicles.length > 0 ? vehicles.map(v => (
+                                <tr key={v.vehicle_equipment_id}>
+                                    <td style={{fontFamily: 'monospace', fontWeight: 600, color: '#868e96'}}>
+                                        {v.vehicle_equipment_id}
+                                    </td>
+                                    <td>
+                                        <div style={{fontWeight: 600, color: '#343a40'}}>{v.vehicle_equipment_type}</div>
+                                        <div style={{fontSize: '0.85rem', color: '#868e96'}}>{v.make} {v.model}</div>
+                                    </td>
+                                    <td className={styles.date}>
+                                        {v.next_service_due_date ? new Date(v.next_service_due_date).toLocaleDateString() : '-'}
+                                    </td>
+                                    <td>
+                                        <span className={`${styles.badge} ${v.is_operational ? styles['status-operational'] : styles['status-broken']}`}>
+                                            {v.is_operational ? 'Operational' : 'Breakdown'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {v.is_operational ? (
+                                            <Link href="/dashboard/diesel-request" className={`${styles.actionBtn} ${styles.btnFuel}`}>
+                                                <i className="bi bi-fuel-pump"></i> Refuel
+                                            </Link>
+                                        ) : (
+                                            <Link href="/dashboard/maintenance-request" className={`${styles.actionBtn} ${styles.btnFix}`}>
+                                                <i className="bi bi-wrench"></i> Request Fix
+                                            </Link>
+                                        )}
+                                    </td>
+                                </tr>
+                            )) : (
+                                <tr><td colSpan="5" className={styles.noData}>No vehicles assigned to this project.</td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
 }

@@ -1,458 +1,356 @@
-.dashboardContainer {
-  font-family: sans-serif;
-  margin-top: 70px;
-  
+/* users-app/src/app/dashboard/projects/Projects.module.css */
+
+.container {
+    padding: 2rem;
+    max-width: 1600px;
+    margin: 0 auto;
+    background-color: #f1f5f9; /* Richer, cooler grey background */
+    min-height: 100vh;
+    margin-top: 30px;
 }
 
-.dashboardContainer h1 {
-  font-size: 2rem;
-  font-weight: bold;
-  margin-bottom: 2rem;
-  
-  padding-bottom: 1rem;
-  
+/* --- HEADER SECTION --- */
+.headerWrapper {
+    background: white;
+    padding: 1.5rem 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    margin-bottom: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 6px solid #2563eb; /* Strong Blue Accent */
 }
 
-.chartContainer {
-    position: relative; /* Required for chart.js responsiveness */
-    height: 400px;      /* A good default height for desktop */
-    width: 100%;
-    margin-top: 2rem;
-    padding: 1rem;
-    background-color: #fff;
+.superTitle {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.25rem;
+}
+
+.pageTitle {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #0f172a; /* Very dark slate */
+    margin: 0;
+}
+
+.locationBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #64748b;
+    font-weight: 500;
+    font-size: 0.95rem;
+    margin-top: 0.25rem;
+}
+
+.managerBadge {
+    text-align: right;
+    background: #eff6ff; /* Light blue tint */
+    padding: 0.75rem 1.25rem;
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border: 1px solid #dbeafe;
 }
 
-/* --- On mobile, make the chart taller to accommodate horizontal bars --- */
-@media (max-width: 768px) {
-    .chartContainer {
-        /* You can adjust this height to what looks best on mobile */
-        height: 500px; 
-    }
+.managerLabel {
+    display: block;
+    font-size: 0.7rem;
+    color: #3b82f6;
+    font-weight: 700;
+    text-transform: uppercase;
 }
 
-.tableContainer {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-  margin-bottom: 30px;
+.managerName {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e3a8a;
 }
 
-.projectsTable {
-  width: 100%;
-  border-collapse: collapse;
-  height: 100% !important;
+/* --- KPI GRID --- */
+.kpiGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
 }
 
-.projectsTable th,
-.projectsTable td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid #e0e0e0;
+.kpiCard {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    position: relative;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s;
 }
 
-.projectsTable thead th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-  color: #343a40;
+.kpiCard:hover {
+    transform: translateY(-4px);
 }
 
-.projectsTable tbody tr:hover {
-  background-color: #f1f3f5;
+.kpiLabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
 }
 
-.progressBarContainer {
-    width: 100px;
-    height: 10px;
-    background-color: #e9ecef;
-    border-radius: 5px;
-    display: inline-block;
-    margin-right: 10px;
+.kpiValue {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+}
+
+.kpiSubtext {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    background: #f8fafc;
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* --- SECTION HEADERS --- */
+.sectionTitle {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sectionTitle i {
+    color: #2563eb; /* Primary Blue Icon */
+}
+
+/* --- TABLES (The "Command Center" Look) --- */
+.sectionContainer {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    overflow: hidden; /* Rounds the corners of the table header */
+    border: 1px solid #e2e8f0;
+    margin-bottom: 3rem;
+}
+
+.tableWrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+}
+
+.table th {
+    background-color: #1e293b; /* Dark Navy Header */
+    color: #ffffff;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    padding: 1.2rem 1.5rem;
+    text-align: left;
+    letter-spacing: 0.5px;
+}
+
+.table td {
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    font-weight: 500;
     vertical-align: middle;
+}
+
+.table tr:last-child td {
+    border-bottom: none;
+}
+
+.table tr:nth-child(even) {
+    background-color: #f8fafc; /* Subtle Zebra Striping */
+}
+
+.table tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* --- BADGES (Solid & Bold) --- */
+.badge {
+    padding: 0.5em 1em;
+    border-radius: 6px; /* Square corners for a more technical look */
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    display: inline-block;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.status-operational { background: #22c55e; color: white; } /* Vivid Green */
+.status-broken { background: #ef4444; color: white; } /* Vivid Red */
+
+.wf-completed { background: #22c55e; color: white; }
+.wf-in_progress { background: #3b82f6; color: white; } /* Bright Blue */
+.wf-delayed { background: #f59e0b; color: white; } /* Amber */
+.wf-not_started { background: #94a3b8; color: white; } /* Slate */
+
+/* --- PROGRESS BARS --- */
+.progressContainer {
+    background: #e2e8f0;
+    border-radius: 99px;
+    height: 10px; /* Thicker bar */
+    width: 100%;
+    margin-bottom: 6px;
+    overflow: hidden;
 }
 
 .progressBar {
     height: 100%;
-    border-radius: 5px;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.loading, .error {
-    display: flex;
+.progressText {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 700;
+    font-family: monospace; /* Technical feel */
+}
+
+/* --- DATES --- */
+.date {
+    font-weight: 600;
+    color: #475569;
+}
+
+.dateOverdue {
+    color: #dc2626;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dateOverdue::before {
+    content: "!";
+    background: #dc2626;
+    color: white;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: inline-flex;
     justify-content: center;
     align-items: center;
-    height: 80vh;
-    font-size: 1.5rem;
-    color: #6c757d;
+    font-size: 10px;
 }
 
-.error {
-    color: #dc3545;
+/* --- ACTION BUTTONS (Solid) --- */
+.actionBtn {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: none;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.dashboardContainer{
-  padding-left: 0px !important;
+.actionBtn:active {
+    transform: translateY(1px);
+    box-shadow: none;
 }
 
-/* --- RESPONSIVE TABLE STYLES --- */
+.btnFuel {
+    background: #2563eb;
+    color: white;
+}
+.btnFuel:hover { background: #1d4ed8; }
 
-/* This media query targets mobile devices */
-@media screen and (max-width: 768px) {
-    /* Hide the original table header */
-    .projectsTable thead {
+.btnFix {
+    background: #dc2626;
+    color: white;
+}
+.btnFix:hover { background: #b91c1c; }
+
+.noData {
+    text-align: center;
+    padding: 4rem;
+    color: #94a3b8;
+    font-style: italic;
+    background-color: white;
+}
+
+/* --- MOBILE OPTIMIZATIONS --- */
+@media (max-width: 768px) {
+    .container {
+        padding: 1rem; /* Less whitespace on edges */
+        margin-top: 49px;
+    }
+
+    .headerWrapper {
+        flex-direction: column; /* Stack header items */
+        align-items: flex-start;
+        padding: 1rem;
+    }
+
+    .managerBadge {
+        width: 100%;
+        margin-top: 1rem;
+        text-align: left;
+    }
+
+    /* Force 2 columns on mobile instead of 1 */
+    .kpiGrid {
+        grid-template-columns: 1fr 1fr; 
+        gap: 0.75rem; /* Tighter spacing */
+        margin-bottom: 2rem;
+    }
+
+    /* Shrink the card contents to fit */
+    .kpiCard {
+        padding: 1rem;
+    }
+
+    .kpiLabel {
+        font-size: 0.65rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .kpiValue {
+        font-size: 1.4rem; /* Much smaller numbers */
+        margin-bottom: 0.25rem;
+    }
+
+    .kpiSubtext {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+        white-space: nowrap; /* Prevent wrapping if possible */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    
+    /* Hide the icon in subtext on tiny screens to save space */
+    .kpiSubtext i {
         display: none;
     }
-
-    /* Make the table, body, rows, and cells behave like blocks */
-    .projectsTable, 
-    .projectsTable tbody, 
-    .projectsTable tr, 
-    .projectsTable td {
-        display: block;
-        width: 100%;
-    }
-
-    /* Style each row like a card */
-    .projectsTable tr {
-        margin-bottom: 1rem;
-        border: 1px solid #dee2e6;
-        border-radius: 8px;
-        overflow: hidden; /* Ensures the border-radius is respected by children */
-    }
-
-    /* Style each cell */
-    .projectsTable td {
-        text-align: right; /* Align data to the right */
-        padding-left: 50%; /* Make space for the label */
-        position: relative;
-        border: none;
-        border-bottom: 1px solid #eee;
-    }
-
-    .projectsTable td:last-child {
-        border-bottom: 0;
-    }
-
-    /* This is the magic: Use ::before to add the column header as a label */
-    .projectsTable td::before {
-        content: attr(data-label); /* The text comes from the data-label attribute */
-        position: absolute;
-        left: 10px;
-        width: calc(50% - 20px);
-        text-align: left;
-        font-weight: bold;
-    }
-}
-  /*my css additions*/
-.chartsWrapper {
-  display: flex;
-  gap: 20px;
-  margin-top: 30px;
-  flex-wrap: wrap;
-}
-
-.chartContainer {
-  flex: 1;
-  min-width: 300px;
-  height: 400px;
-}
-
-.PieChartWrapper {
-  display: flex;
-  justify-content: center;
-  margin-top: 30px;
-}
-
-.PieChartContainer {
-  width: 100%;
-  max-width: 500px;
-  height: 400px;
-}
-
-.overviewChartContainer {
-  margin: 30px 0;
-  height: 400px;
-  padding: 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.chartsCell {
-  padding: 0 !important;
-  background-color: #f8f9fa;
-}
-
-.projectChartsSection {
-  padding: 30px;
-}
-
-.projectChartsTitle {
-  font-size: 1.5rem;
-  font-weight: bold;
-  margin-bottom: 20px;
-  color: #2c3e50;
-  border-bottom: 2px solid #3498db;
-  padding-bottom: 10px;
-}
-
-.chartsWrapper {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.chartContainer {
-  flex: 1;
-  min-width: 280px;
-  height: 350px;
-}
-
-/*Recent css changes */
-.toggleButtonCell {
-  padding: 0 !important;
-  text-align: center;
-  background-color: #f8f9fa;
-  border-bottom: 2px solid #dee2e6;
-}
-
-.toggleButton {
-  width: 100%;
-  padding: 12px 20px;
-  background-color: #3498db;
-  color: white;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  font-weight: 600;
-  transition: background-color 0.3s ease;
-}
-
-.toggleButton:hover {
-  background-color: #2980b9;
-}
-
-.toggleButton:active {
-  background-color: #1f6391;
-}
-
-.projectsList {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-  margin-top: 30px;
-}
-
-.projectCard {
-  background-color: #fff;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.projectChartsSection {
-  padding: 30px;
-  background-color: #f8f9fa;
-}
-
-/* Modal Styles */
-.dailyChartHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-  padding: 10px 0;
-  border-bottom: 2px solid #3498db;
-}
-
-.dailyChartHeader h4 {
-  font-size: 1.3rem;
-  font-weight: bold;
-  color: #2c3e50;
-  margin: 0;
-}
-
-.closeButton {
-  background-color: #e74c3c;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: background-color 0.3s ease;
-}
-
-.closeButton:hover {
-  background-color: #c0392b;
-}
-
-.monthButtonsContainer {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
-  flex-wrap: wrap;
-}
-
-.monthButton {
-  padding: 8px 16px;
-  background-color: #3498db;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all 0.3s ease;
-}
-
-.monthButton:hover {
-  background-color: #2980b9;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-}
-
-.monthButtonActive {
-  background-color: #e74c3c;
-  box-shadow: 0 4px 8px rgba(231, 76, 60, 0.4);
-}
-
-.monthButtonActive:hover {
-  background-color: #c0392b;
-}
-
-.dashboardHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 30px;
-  padding-bottom: 20px;  /* ADD THIS */
-  border-bottom: 3px solid #e0e0e0;  /* ADD THIS */
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.dashboardHeader h1 {
-  margin: 0;
-  font-size: 2rem;
-  color: #2c3e50;
-}
-.searchContainer {
-  display: flex;
-  gap: 0;
-  align-items: center;
-}
-
-.searchInput:focus {
-  border-color: #3498db;
-}
-
-.searchInput::placeholder {
-  color: #999;
-}
-
-.searchButton {
-  padding: 7px 20px;
-  font-size: 1rem;
-  margin-left: 10px;
-  background-color: #fff;
-  color: #3498db;
-  border: 2px solid #3498db;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  white-space: nowrap;
-}
-
-.searchButton:hover {
-  background-color: #3498db;
-  color: white;
-  box-shadow: 0 4px 8px rgba(52, 152, 219, 0.3);
-}
-
-.searchButton:active {
-  transform: scale(0.98);
-}
-
-/* Responsive design */
-@media (max-width: 768px) {
-  .dashboardHeader {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .searchContainer {
-    width: 50%;
-    margin-top: 10px;
-  }
-
-  .searchInput {
-    flex: 1;
-    width: auto;
-  }
-}
-
-.noResults {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-  background-color: #f8f9fa;
-  border-radius: 12px;
-  margin-top: 30px;
-}
-
-.noResults h3 {
-  color: #2c3e50;
-  margin: 20px 0 10px 0;
-  font-size: 1.5rem;
-}
-
-.noResults p {
-  color: #7f8c8d;
-  margin: 0 0 20px 0;
-}
-
-.clearSearchButton {
-  padding: 10px 20px;
-  background-color: #3498db;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: background-color 0.3s ease;
-}
-
-.clearSearchButton:hover {
-  background-color: #2980b9;
-}
-
-.searchInput {
-  padding: 8px 20px;
-  font-size: 1rem;
-  border: 2px solid #ddd;
-  border-radius: 8px !important;
-  outline: none;
-  transition: border-color 0.3s ease;
-}
-
-.searchInput:focus {
-  border-color: #3498db;
-}
-
-.searchInput::placeholder {
-  color: #999;
-}
-
-.fullWidthChartContainer {
-  width: 100%;
-  height: 500px;
-  margin-top: 30px;
-  padding: 20px;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }

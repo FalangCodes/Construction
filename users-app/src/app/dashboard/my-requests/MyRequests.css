@@ -28,3 +28,9 @@
 .Requests-heading{
     margin-top: 10px;
 }
+
+/* users-app/src/app/dashboard/my-requests/MyRequests.css */
+.status-completed {
+    background-color: #0d6efd; /* Blue */
+    color: white;
+}

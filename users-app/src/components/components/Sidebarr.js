@@ -44,7 +44,7 @@ export default function Sidebarr() {
     // if the role is 'Mechanic' or 'Supplier')
     const siteManagerLinks = [
         { href: "/dashboard", icon: "bi-pie-chart-fill", text: "Dashboard" },
-        { href: "/dashboard/projects", icon: "bi-folder2-open", text: "Projects" },
+        { href: "/dashboard/projects", icon: "bi-folder2-open", text: "My Project" },
         { href: "/dashboard/diesel-request", icon: "bi-fuel-pump-diesel-fill", text: "Diesel Request" },
         { href: "/dashboard/log-faults", icon: "bi-exclamation-triangle-fill", text: "Log Faults" },
         { href: "/dashboard/maintenance-request", icon: "bi-tools", text: "Maintenance Requests" },

@@ -1,12 +1,12 @@
 # backend-app/api/routers/diesel_requests.py
 from typing import List
-from ninja import Router
+from ninja import Router, Form, File, UploadedFile
 from ..security import GlobalAuth
 from ..models import DieselRequest, DieselPrice, FinanceRecord, VehicleEquipmentList, SiteManager, Workflow
 # Import the updated schemas
 from ..schemas.diesel import (
     DieselPriceUpdateSchema, DieselRequestCreateSchema, DieselRequestOut, 
-    DieselRequestSchema, DieselPriceSchema
+    DieselRequestSchema, DieselPriceSchema, DieselFillConfirmationSchema
 )
 from ..schemas.site_managers import MessageSchema
 from django.shortcuts import get_object_or_404
@@ -31,9 +31,6 @@ def update_diesel_price(request, payload: DieselPriceUpdateSchema):
 
 @diesel_router.get("/my-requests/", response=List[DieselRequestOut])
 def list_my_diesel_requests(request):
-    """
-    Returns a list of diesel requests for the logged-in user.
-    """
     qs = DieselRequest.objects.filter(manager=request.user).select_related(
         "vehicle", "project"
     ).order_by("-date_requested")
@@ -48,9 +45,15 @@ def list_my_diesel_requests(request):
             id=r.id,
             date=r.date_requested,
             vehicle=str(r.vehicle),
-            project=r.project.project_name, # Fix: Use project_name
+            project=r.project.project_name,
             quantity=float(r.quantity),
             status=r.status.title(),
+            
+            # --- NEW FIELDS (Safe handling) ---
+            actual_quantity=float(r.actual_quantity) if r.actual_quantity is not None else None,
+            filled_at_odometer=float(r.filled_at_odometer) if r.filled_at_odometer is not None else None,
+            is_full_tank=r.is_full_tank,
+            
             price_per_litre_at_approval=float(r.price_per_litre_at_approval) if r.price_per_litre_at_approval else None,
             total_cost_at_approval=float(r.total_cost_at_approval) if r.total_cost_at_approval else None,
             current_total_cost=float(current_total)
@@ -67,7 +70,6 @@ def list_diesel_requests(request):
         else:
             qs = DieselRequest.objects.none()
     except SiteManager.DoesNotExist:
-        # Admin sees all
         qs = DieselRequest.objects.select_related("vehicle", "project").order_by("-date_requested")
 
     latest_price_obj = DieselPrice.objects.order_by("-effective_date").first()
@@ -80,9 +82,15 @@ def list_diesel_requests(request):
             id=r.id,
             date=r.date_requested,
             vehicle=str(r.vehicle),
-            project=r.project.project_name, # Fix: Use project_name
+            project=r.project.project_name,
             quantity=float(r.quantity),
             status=r.status.title(),
+            
+            # --- NEW FIELDS (Safe handling) ---
+            actual_quantity=float(r.actual_quantity) if r.actual_quantity is not None else None,
+            filled_at_odometer=float(r.filled_at_odometer) if r.filled_at_odometer is not None else None,
+            is_full_tank=r.is_full_tank,
+
             price_per_litre_at_approval=float(r.price_per_litre_at_approval) if r.price_per_litre_at_approval else None,
             total_cost_at_approval=float(r.total_cost_at_approval) if r.total_cost_at_approval else None,
             current_total_cost=float(current_total)
@@ -158,6 +166,50 @@ def reject_diesel_request(request, request_id: int):
     diesel_request.status = 'rejected'
     diesel_request.save()
     return diesel_request
+
+@diesel_router.post("/{request_id}/confirm-fill/", response={200: DieselRequestOut, 400: MessageSchema})
+def confirm_diesel_fill(request, request_id: int, payload: DieselFillConfirmationSchema):
+    """
+    Site Manager confirms the actual amount poured and odometer reading.
+    """
+    diesel_request = get_object_or_404(DieselRequest, id=request_id)
+    
+    # 1. Validation
+    if diesel_request.status != 'approved':
+        return 400, {"message": "Request must be 'Approved' before you can confirm the fill."}
+
+    # 2. Update fields (Convert inputs to Decimal safe for DB)
+    diesel_request.actual_quantity = Decimal(str(payload.actual_quantity))
+    diesel_request.filled_at_odometer = Decimal(str(payload.filled_at_odometer))
+    diesel_request.is_full_tank = payload.is_full_tank
+            
+    # 3. Change status and Save (Triggers Finance Logic in models.py)
+    diesel_request.status = 'completed'
+    diesel_request.save()
+    
+    # 4. Prepare Response
+    latest_price_obj = DieselPrice.objects.order_by("-effective_date").first()
+    latest_price = latest_price_obj.price_per_litre if latest_price_obj else Decimal('0.00')
+    current_total = diesel_request.quantity * latest_price
+
+    return 200, DieselRequestOut(
+        id=diesel_request.id,
+        date=diesel_request.date_requested,
+        vehicle=str(diesel_request.vehicle),
+        project=diesel_request.project.project_name,
+        quantity=float(diesel_request.quantity),
+        status=diesel_request.status.title(),
+        
+        # --- FIX IS HERE: Check for None before converting ---
+        actual_quantity=float(diesel_request.actual_quantity) if diesel_request.actual_quantity is not None else None,
+        filled_at_odometer=float(diesel_request.filled_at_odometer) if diesel_request.filled_at_odometer is not None else None,
+        is_full_tank=diesel_request.is_full_tank,
+        proof_of_fill_url=None, # Removed file logic
+        
+        price_per_litre_at_approval=float(diesel_request.price_per_litre_at_approval) if diesel_request.price_per_litre_at_approval else None,
+        total_cost_at_approval=float(diesel_request.total_cost_at_approval) if diesel_request.total_cost_at_approval else None,
+        current_total_cost=float(current_total)
+    )
 
 @diesel_router.get("/diesel-price/", response=DieselPriceSchema)
 def get_latest_diesel_price(request):

@@ -169,20 +169,10 @@ def get_my_project(request):
     try:
         site_manager = SiteManager.objects.get(user=request.user)
         if site_manager.project:
-            p = site_manager.project
-            manager = p.site_managers.first()
-            return 200, ProjectOutSchema(
-                project_name=p.project_name,
-                description=p.description,
-                location=p.location,
-                initiation_date=p.initiation_date,
-                end_date=p.end_date,
-                budget=p.budget,
-                total_spending=p.total_spending,
-                client_name=p.client.company_name if p.client else "N/A",
-                manager_full_name=f"{manager.manager_name} {manager.manager_surname}" if manager else "N/A",
-                manager_id=manager.manager_id if manager else None
-            )
+            # FIX: Just return the model object directly! 
+            # Ninja will use ProjectOutSchema to automatically resolve manager_full_name
+            return 200, site_manager.project
+            
         return 404, {"message": "Site manager is not assigned to a project."}
     except SiteManager.DoesNotExist:
         return 404, {"message": "Site manager profile not found for this user."}

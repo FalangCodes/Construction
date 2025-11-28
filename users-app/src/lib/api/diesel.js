@@ -29,6 +29,7 @@ export async function fetchDieselRequests() {
 // ... imports ...
 
 export async function createDieselRequest(requestData) {
+  const headers = await getAuthHeader();
   const url = `${API_BASE_URL}/diesel-requests/`; // Note: Ensure trailing slash matches backend expectations
 
   console.group("🚀 API Call: createDieselRequest");
@@ -40,7 +41,7 @@ export async function createDieselRequest(requestData) {
     const res = await fetch(url, {
       method: 'POST',
       headers: {
-        ...getAuthHeader(),
+        ...headers,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(requestData),
@@ -162,5 +163,35 @@ export async function updateDieselPrice(newPrice) {
     // Revalidate both the price and the requests list
     revalidateTag('dieselPrice');
     revalidateTag('dieselRequests');
+    return res.json();
+}
+
+export async function confirmDieselFill(requestId, confirmationData) {
+    /**
+     * Sends the actual fill details to the backend.
+     * confirmationData should look like:
+     * {
+     * actual_quantity: 210.5,
+     * filled_at_odometer: 12500,
+     * is_full_tank: true
+     * }
+     */
+    const headers = await getAuthHeader();
+    const url = `${API_BASE_URL}/diesel-requests/${requestId}/confirm-fill/`;
+
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(confirmationData),
+    });
+
+    if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        throw new Error(error?.message || "Failed to confirm fill details.");
+    }
+
     return res.json();
 }

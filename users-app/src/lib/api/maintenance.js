@@ -1,3 +1,4 @@
+// users-app/src/lib/api/maintenance.js
 "use server";
 import { cookies } from 'next/headers';
 
@@ -9,58 +10,54 @@ async function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function createMaintenanceRequest(requestData) {
+export async function createMaintenanceRequest(data) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/maintenance/`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      ...getAuthHeader(),
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
+      ...headers,
     },
-    body: JSON.stringify(requestData),
+    body: JSON.stringify(data),
   });
 
   if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Failed to create maintenance request.');
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.message || "Failed to create maintenance request");
   }
 
   return res.json();
 }
 
-export async function fetchMaintenanceLogs() {
-  const res = await fetch(`${API_BASE_URL}/maintenance/`, { 
-    cache: "no-store",
-    headers: getAuthHeader(),
-  });
-  if (!res.ok) throw new Error("Failed to fetch maintenance logs");
-  return res.json();
-}
-
-// ADD THESE NEW FUNCTIONS
-export async function approveMaintenanceRequest(requestId) {
-  const res = await fetch(`${API_BASE_URL}/maintenance/${requestId}/approve/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to approve maintenance request");
-  return res.json();
-}
-
-export async function rejectMaintenanceRequest(requestId) {
-  const res = await fetch(`${API_BASE_URL}/maintenance/${requestId}/reject/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeader() },
-  });
-  if (!res.ok) throw new Error("Failed to reject maintenance request");
-  return res.json();
-}
-
 export async function fetchMyMaintenanceRequests() {
   const headers = await getAuthHeader();
-    const res = await fetch(`${API_BASE_URL}/maintenance/my-requests/`, { 
-      cache: "no-store",
-      headers: headers,
-    });
-    if (!res.ok) throw new Error("Failed to fetch your maintenance requests");
-    return res.json();
+  const res = await fetch(`${API_BASE_URL}/maintenance/my-requests/`, {
+    cache: "no-store",
+    headers: headers,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch maintenance requests");
+  }
+
+  return res.json();
+}
+
+// --- NEW FUNCTION ---
+export async function confirmMaintenanceCompletion(requestId) {
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_BASE_URL}/maintenance/${requestId}/confirm-completion/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...headers,
+    },
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error?.message || "Failed to confirm completion");
+  }
+
+  return res.json();
 }

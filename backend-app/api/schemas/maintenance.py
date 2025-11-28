@@ -1,8 +1,8 @@
+# backend-app/api/schemas/maintenance.py
 from ninja import Schema
 from datetime import datetime
 from typing import Optional
 
-# This is the definitive schema for a Maintenance Request
 class MaintenanceRequestSchema(Schema):
     id: int
     maintenance_date: datetime
@@ -11,32 +11,30 @@ class MaintenanceRequestSchema(Schema):
     urgency_type: str
     maintenance_status: str
     maintenance_cost: float
+    is_breakdown: bool = False # --- NEW FIELD ---
 
     # We will resolve these related fields manually
     manager_name: str
     project_name: str
-    vehicle: Optional[str] # Make it optional to handle nulls
+    vehicle: Optional[str]
     description: Optional[str]
 
     @staticmethod
     def resolve_manager_name(obj):
-        # Safely access the manager's name
         if hasattr(obj.manager, 'first_name') and hasattr(obj.manager, 'last_name'):
             return f"{obj.manager.first_name} {obj.manager.last_name}"
         return "N/A"
 
     @staticmethod
     def resolve_project_name(obj):
-        # Safely access the project's name
         if hasattr(obj.project, 'project_name'):
             return obj.project.project_name
         return "N/A"
 
     @staticmethod
     def resolve_vehicle(obj):
-        # This is the corrected line. We use str() to convert the object.
         if obj.vehicle:
-            return str(obj.vehicle) # Use the model's string representation
+            return str(obj.vehicle)
         return "N/A"
     
 class MaintenanceRequestCreateSchema(Schema):
@@ -47,3 +45,4 @@ class MaintenanceRequestCreateSchema(Schema):
     urgency_type: str
     maintenance_cost: float
     maintenance_type: str
+    is_breakdown: bool = False # --- NEW FIELD ---

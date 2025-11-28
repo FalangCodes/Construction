@@ -11,9 +11,10 @@ async function getAuthHeader() {
 }
 
 export async function getGroupedDailyReports() {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/daily-reports/grouped-by-manager`, {
         cache: "no-store",
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!res.ok) {
         throw new Error('An error occurred while fetching the data.');
@@ -22,10 +23,11 @@ export async function getGroupedDailyReports() {
 };
 
 export async function createDailyReport(reportData) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/daily-reports/`, {
     method: 'POST',
     headers: {
-      ...getAuthHeader(),
+      ...headers,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(reportData),

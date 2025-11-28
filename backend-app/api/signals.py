@@ -50,11 +50,13 @@ def notify_admins_on_new_diesel_request(sender, instance, created, **kwargs):
     if created:
         subject = f"New Diesel Request Submitted for Project: {instance.project.project_name}"
         message = (
+            "Dear Admin,\n\n"
             f"A new diesel request has been submitted by {instance.manager.first_name} {instance.manager.last_name}.\n\n"
             f"Project: {instance.project.project_name}\n"
             f"Vehicle: {instance.vehicle}\n"
             f"Quantity: {instance.quantity} Liters\n\n"
             "Please log in to the admin dashboard to review and approve the request."
+            "\n\nBest Regards,\nConstruction App Team"
         )
         
         # --- FIX START: Wrap in try-except ---

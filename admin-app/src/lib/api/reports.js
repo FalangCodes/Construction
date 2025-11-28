@@ -11,9 +11,10 @@ async function getAuthHeader() {
 }
 
 export const generateReports = async () => {
+    const headers = await getAuthHeader();
     const response = await fetch(`${API_BASE_URL}/reports/generate`, {
         method: 'POST',
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!response.ok) {
         throw new Error('Failed to generate reports.');
@@ -22,8 +23,9 @@ export const generateReports = async () => {
 };
 
 export const fetchReports = async () => {
+    const headers = await getAuthHeader();
     const response = await fetch(`${API_BASE_URL}/reports`, {
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!response.ok) {
         throw new Error('Failed to fetch reports.');
@@ -33,10 +35,11 @@ export const fetchReports = async () => {
 
 // Update finalizePayroll to accept otpCode
 export async function finalizePayroll(projectName, monthStr, otpCode) {
+    const headers = await getAuthHeader();
     // Append otp_code to URL query
     const res = await fetch(`${API_BASE_URL}/reports/finalize-payroll?project_name=${projectName}&month_str=${monthStr}&otp_code=${otpCode}`, {
         method: 'POST',
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!res.ok) {
         const err = await res.json().catch(() => ({}));

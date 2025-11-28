@@ -4,7 +4,6 @@ from datetime import date, datetime
 from typing import Optional
 from decimal import Decimal
 
-# Schema for updating the price
 class DieselPriceUpdateSchema(Schema):
     price_per_litre: Decimal
 
@@ -17,19 +16,29 @@ class DieselRequestCreateSchema(Schema):
     vehicle_id: str
     quantity: float
 
+# --- THIS IS THE MISSING PART ---
+class DieselFillConfirmationSchema(Schema):
+    actual_quantity: float
+    filled_at_odometer: float
+    is_full_tank: bool
+
 class DieselRequestOut(Schema):
     id: int
     date: datetime 
     vehicle: str
-    project: str # This will hold project_name
+    project: str 
     quantity: float
     status: str
     
-    # New fields for the "Locked-in" price logic
+    # --- ADD THESE FIELDS SO THE FRONTEND CAN SEE THEM ---
+    actual_quantity: Optional[float] = None
+    filled_at_odometer: Optional[float] = None
+    is_full_tank: Optional[bool] = None
+    proof_of_fill_url: Optional[str] = None
+    # -----------------------------------------------------
+
     price_per_litre_at_approval: Optional[float] = None
     total_cost_at_approval: Optional[float] = None
-    
-    # Field for pending requests (calculated on the fly)
     current_total_cost: Optional[float] = None 
 
 class DieselRequestSchema(Schema):
@@ -37,7 +46,7 @@ class DieselRequestSchema(Schema):
     date_requested: datetime
     status: str
     quantity: float
-    project_id: str # To hold project_name
+    project_id: str 
     vehicle_name: str
     
     @staticmethod

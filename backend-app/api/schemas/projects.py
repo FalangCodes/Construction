@@ -37,9 +37,7 @@ class ProjectUpdateSchema(Schema):
     unassign_manager: Optional[bool] = False 
 
 class ProjectOutSchema(Schema):
-    """
-    Standard schema for returning project data.
-    """
+    id: int # Good practice to include ID
     project_name: str
     description: Optional[str] = None
     location: str
@@ -48,20 +46,22 @@ class ProjectOutSchema(Schema):
     budget: Decimal
     total_spending: Decimal
     
-    # Add fields for related data
+    # These fields are populated by the resolvers below
     client_name: Optional[str] = None
     manager_full_name: Optional[str] = None
-    manager_id: Optional[str] = None # The SiteManager's string ID
+    manager_id: Optional[str] = None
 
-    # Resolvers are used by the router to populate these fields
     @staticmethod
     def resolve_client_name(obj):
         return obj.client.company_name if obj.client else "N/A"
 
     @staticmethod
     def resolve_manager_full_name(obj):
+        # This grabs the first manager assigned to the project
         manager = obj.site_managers.first() 
-        return f"{manager.manager_name} {manager.manager_surname}" if manager else "N/A"
+        if manager:
+            return f"{manager.manager_name} {manager.manager_surname}".strip()
+        return "Unassigned"
     
     @staticmethod
     def resolve_manager_id(obj):

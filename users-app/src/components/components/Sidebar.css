@@ -1,3 +1,5 @@
+/* users-app/src/components/components/Sidebar.css */
+
 /* --- BASE SIDEBAR STYLES (Desktop First) --- */
 .collapsible-sidebar {
     width: 80px;
@@ -20,7 +22,7 @@
 
 /* --- HEADER --- */
 .sidebar-header {
-    margin-top: 60px;
+    margin-top: 60px; /* Space for Desktop Navbar */
     flex-shrink: 0; 
     display: flex;
     align-items: center;
@@ -48,7 +50,6 @@
     margin-left: 15px;
     font-weight: 500;    
     color: #ffffff;
-
 }
 
 .collapsible-sidebar.is-expanded .sidebar-text {
@@ -81,10 +82,12 @@
     color: white;
     font-weight: bold;
     border-radius: 2px;
-    .sidebar-text{
-        color:  rgb(52, 97, 128) !important;
-        font-weight: bold;
-    }
+}
+
+/* Specific styling for active text/icon inside the link */
+.nav-link.is-active .sidebar-text {
+    color:  rgb(52, 97, 128) !important;
+    font-weight: bold;
 }
 
 .nav-link.is-active .sidebar-icon {
@@ -142,14 +145,12 @@
     margin: 0 5px;
 }
 
-/* ===== MOBILE RESPONSIVENESS (FNB-Style) ===== */
+/* ===== MOBILE RESPONSIVENESS (Adjusted) ===== */
 
-/* By default, hide the mobile elements and show the desktop one */
 .mobile-sidebar-container {
     display: none;
 }
 
-/* On screens 768px or less, activate mobile view */
 @media (max-width: 768px) {
     /* Hide the desktop sidebar */
     .collapsible-sidebar {
@@ -167,7 +168,7 @@
     top: 50%;
     left: 0;
     transform: translateY(-50%);
-    width: 25px; /* Slightly wider */
+    width: 25px; 
     background-color: #0d6efd;
     color: white;
     padding: 15px 5px;
@@ -200,16 +201,16 @@
     letter-spacing: 1px;
 }
 
-/* --- The Fly-out Menu --- */
+/* --- The Fly-out Menu (Mobile) --- */
 .mobile-sidebar {
     position: fixed;
-    top: 0;
+    top: 60px; /* FIX: Push down by 60px to sit BELOW Navbar */
     left: 0;
-    width: 260px; /* A good width for mobile */
-    height: 100%;
+    width: 260px; 
+    height: calc(100vh - 60px); /* FIX: Subtract 60px from height */
     background-color: rgb(52, 97, 128);
-    z-index: 1050; /* Higher than overlay */
-    transform: translateX(-100%); /* Start hidden */
+    z-index: 1050; 
+    transform: translateX(-100%); 
     transition: transform 0.3s ease-in-out;
     display: flex;
     flex-direction: column;
@@ -217,21 +218,27 @@
 }
 
 .mobile-sidebar.is-open {
-    transform: translateX(0); /* Slide into view */
+    transform: translateX(0); 
 }
 
-/* Make sure text is always visible in the mobile menu */
+/* Ensure text is visible in mobile */
 .mobile-sidebar .sidebar-text {
     opacity: 1; 
+}
+
+/* FIX: Remove the margin-top for the header inside mobile view 
+   because we already pushed the whole sidebar down by 60px */
+.mobile-sidebar .sidebar-header {
+    margin-top: 0;
 }
 
 /* --- The Dimming Overlay --- */
 .mobile-sidebar-overlay {
     position: fixed;
-    top: 0;
+    top: 60px; /* FIX: Start overlay below navbar too */
     left: 0;
     width: 100%;
-    height: 100%;
+    height: calc(100vh - 60px); /* FIX: Adjust height */
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 1045;
     cursor: pointer;

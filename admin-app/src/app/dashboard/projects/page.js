@@ -201,10 +201,10 @@ export default function ProjectsDashboard() {
                 ? (project.total_spending / project.budget) * 100
                 : 0;
             
-            const isExpanded = expandedProjects[project.project_id];
+            const isExpanded = expandedProjects[project.project_name];
 
             return (
-              <div key={project.project_id} className={styles.projectCard}>
+              <div key={project.project_name} className={styles.projectCard}>
                 <div className={`${styles.tableContainer} table-responsive shadow-sm rounded-4`}>
                   <table className={styles.projectsTable}>
                     <thead>
@@ -221,7 +221,7 @@ export default function ProjectsDashboard() {
                     <tbody>
                       <tr>
                         <td data-label="Project ID">
-                          <strong>{project.project_id}</strong>
+                          <strong>{project.project_name}</strong>
                         </td>
                         <td data-label="Manager">{project.manager_name}</td>
                         <td data-label="Location">{project.location}</td>
@@ -254,7 +254,7 @@ export default function ProjectsDashboard() {
                       <tr>
                         <td colSpan="7" className={styles.toggleButtonCell}>
                           <button
-                            onClick={() => toggleProjectAnalytics(project.project_id)}
+                            onClick={() => toggleProjectAnalytics(project.project_name)}
                             className={styles.toggleButton}
                           >
                             {isExpanded ? '▲ Hide Analytics' : '▼ Click here to View Analytics'}
@@ -268,7 +268,7 @@ export default function ProjectsDashboard() {
                 {isExpanded && (
                   <div className={styles.projectChartsSection}>
                     <h3 className={styles.projectChartsTitle}>
-                      {project.project_id} - Detailed Analytics
+                      {project.project_name} - Detailed Analytics
                     </h3>
                     
                     <div className={styles.chartsWrapper}>
@@ -276,7 +276,7 @@ export default function ProjectsDashboard() {
                       <div className={styles.chartContainer}>
                         <Bar 
                           data={{
-                            labels: [project.project_id],
+                            labels: [project.project_name],
                             datasets: [
                               {
                                 label: "Budget",
@@ -303,7 +303,7 @@ export default function ProjectsDashboard() {
                         <Pie 
                           data={(() => {
                             const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
+                              record => record.project_name === project.project_name
                             );
 
                             const categoryTotals = {
@@ -358,7 +358,7 @@ export default function ProjectsDashboard() {
                               },
                               title: { 
                                 display: true, 
-                                text: `${project.project_id} - Financial Breakdown`
+                                text: `${project.project_name} - Financial Breakdown`
                               },
                               tooltip: {
                                 callbacks: {
@@ -382,7 +382,7 @@ export default function ProjectsDashboard() {
                       <Line 
                         data={(() => {
                           const projectFinancials = financialRecords.filter(
-                            record => record.project_id === project.project_id
+                            record => record.project_name === project.project_name
                           );
 
                           const monthlyData = {};
@@ -471,7 +471,7 @@ export default function ProjectsDashboard() {
                             if (elements && elements.length > 0) {
                               const index = elements[0].index;
                               const monthLabel = chart.data.labels[index];
-                              handleMonthClick(monthLabel, project.project_id);
+                              handleMonthClick(monthLabel, project.project_name);
                             }
                           },
                           plugins: {
@@ -480,7 +480,7 @@ export default function ProjectsDashboard() {
                             },
                             title: { 
                               display: true, 
-                              text: `${project.project_id} - Spending Trends Over Time`
+                              text: `${project.project_name} - Spending Trends Over Time`
                             },
                             tooltip: {
                               callbacks: {
@@ -528,7 +528,7 @@ export default function ProjectsDashboard() {
                         <div className={styles.monthButtonsContainer}>
                           {(() => {
                             const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
+                              record => record.project_name === project.project_name
                             );
 
                             const monthlyData = {};
@@ -554,11 +554,11 @@ export default function ProjectsDashboard() {
                               <button
                                 key={month}
                                 className={`${styles.monthButton} ${
-                                  selectedMonth?.month === month && selectedMonth?.projectId === project.project_id
+                                  selectedMonth?.month === month && selectedMonth?.projectId === project.project_name
                                     ? styles.monthButtonActive
                                     : ''
                                 }`}
-                                onClick={() => handleMonthClick(month, project.project_id)}
+                                onClick={() => handleMonthClick(month, project.project_name)}
                               >
                                 {month}
                               </button>
@@ -569,7 +569,7 @@ export default function ProjectsDashboard() {
                     </div>
 
                     {/* Daily Breakdown Chart (4th chart) */}
-                    {selectedMonth && selectedMonth.projectId === project.project_id && (
+                    {selectedMonth && selectedMonth.projectId === project.project_name && (
                       <div className={styles.fullWidthChartContainer}>
                         <div className={styles.dailyChartHeader}>
                           <h4>{selectedMonth.month} - Daily Transaction Trends</h4>
@@ -586,7 +586,7 @@ export default function ProjectsDashboard() {
                         <Line 
                           data={(() => {
                             const projectFinancials = financialRecords.filter(
-                              record => record.project_id === project.project_id
+                              record => record.project_name === project.project_name
                             );
 
                             const selectedDate = new Date(selectedMonth.month);

@@ -1,5 +1,5 @@
 "use server";
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 
@@ -12,9 +12,10 @@ async function getAuthHeader() {
 }
 
 export async function fetchDieselRequests() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
     cache: "no-store", 
-    headers: getAuthHeader(),
+    headers: headers,
   });
 
   if (!res.ok) {
@@ -51,11 +52,12 @@ export async function createDieselRequest(requestData) {
 }
 
 export async function approveDieselRequest(requestId) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/approve/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(),
+      ...headers,
     },
   });
 
@@ -68,11 +70,12 @@ export async function approveDieselRequest(requestId) {
 }
 
 export async function rejectDieselRequest(requestId) {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/reject/`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(),
+      ...headers,
     },
   });
 
@@ -85,9 +88,10 @@ export async function rejectDieselRequest(requestId) {
 }
 
 export async function fetchLatestDieselPrice() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/diesel-price/`, {
     cache: "no-store", 
-    headers: getAuthHeader(),
+    headers: headers,
   });
 
   if (!res.ok) {
@@ -98,9 +102,10 @@ export async function fetchLatestDieselPrice() {
 }
 
 export async function fetchMyDieselRequests() {
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/diesel-requests/my-requests/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) {
     throw new Error("Failed to fetch your diesel requests");
@@ -109,10 +114,11 @@ export async function fetchMyDieselRequests() {
 }
 
 export async function updateDieselPrice(newPrice) {
+  const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/diesel-requests/price`, {
         method: 'POST',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ price_per_litre: newPrice }),
