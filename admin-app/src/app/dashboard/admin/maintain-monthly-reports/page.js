@@ -1,136 +1,137 @@
-"use client";
-import React, { useState } from "react";
-import useSWR, { mutate } from "swr";
-import { generateReports, fetchReports } from "@/lib/api/reports";
-import './print.css'; 
-import PrintableReport from '@/components/components/PrintableReport';
+'use client';
+import React, { useState } from 'react';
+import useSWR, { mutate } from 'swr';
+import { fetchReports, generateReports, fetchMonthlyReportPDF } from '@/lib/api/reports';
+import LoadingScreen from '@/components/components/LoadingScreen';
+import './print.css'; // Ensure you have your styles
 
-export default function MonthlyReportsPage() {
-    const { data: reports, error, isLoading } = useSWR("monthlyReports", fetchReports);
+export default function MaintainMonthlyReportsPage() {
+    const { data: reports, error, isLoading } = useSWR('monthlyReports', fetchReports);
     const [isGenerating, setIsGenerating] = useState(false);
-    const [feedback, setFeedback] = useState({ message: "", type: "" });
-    const [expandedRowId, setExpandedRowId] = useState(null);
-    
-    // FIX 2: State to hold the SINGLE report we want to print
-    const [reportToPrint, setReportToPrint] = useState(null);
+    const [isPrinting, setIsPrinting] = useState(null); // Stores ID of report being printed
 
-    const handleGenerate = async () => {
+    // 1. GENERATE (Aggregates Data)
+    const handleGenerateReports = async () => {
         setIsGenerating(true);
-        setFeedback({ message: "", type: "" });
         try {
-            const result = await generateReports();
-            setFeedback({ message: `Generated ${result.reports_generated} reports.`, type: "success" });
-            mutate("monthlyReports");
+            await generateReports();
+            alert("Reports generated successfully for the current month.");
+            mutate('monthlyReports'); // Refresh list
         } catch (err) {
-            setFeedback({ message: "Failed to generate reports.", type: "error" });
+            alert(err.message);
         } finally {
             setIsGenerating(false);
         }
     };
 
-    // FIX 3: Function to trigger the print dialog
-    const handlePrintReport = (report) => {
-        setReportToPrint(report);
-        // Wait 100ms for React to render the hidden component with the new data, then print
-        setTimeout(() => {
-            window.print();
-        }, 100);
+    // 2. PRINT (Fetches PDF from Backend/S3)
+    const handlePrint = async (report) => {
+        setIsPrinting(report.id);
+        try {
+            // Call the new API function
+            const pdfUrl = await fetchMonthlyReportPDF(report.id);
+            
+            if (pdfUrl) {
+                // Open PDF in new tab
+                window.open(pdfUrl, '_blank');
+            } else {
+                alert("Failed to retrieve PDF link.");
+            }
+        } catch (err) {
+            console.error("Print Error:", err);
+            alert("Error generating PDF: " + err.message);
+        } finally {
+            setIsPrinting(null);
+        }
     };
 
-    const handleToggleRow = (reportId) => {
-        setExpandedRowId(expandedRowId === reportId ? null : reportId);
-    };
-
-    if (isLoading) return <div className="p-5 text-center">Loading...</div>;
-    if (error) return <div className="alert alert-danger">Error loading data.</div>;
+    if (isLoading) return <LoadingScreen icon="bi-file-earmark-bar-graph" message="Loading Reports..." />;
+    if (error) return <div className="alert alert-danger m-4">Failed to load reports.</div>;
 
     return (
-        <>
-            <div className="container-fluid py-5">
-                <h1 className="fw-bold mb-4" style={{ borderBottom: "2px solid #dee2e6", paddingBottom: "10px", marginTop: "10px" }}>
-                    Maintain Monthly Reports
-                </h1>
+        <div className="container-fluid mt-5">
+            <div className="d-flex justify-content-between align-items-center mb-4" style={{ marginTop: "70px", borderBottom: "2px solid #dee2e6", paddingBottom: "10px" }}>
+                <h1 className="fw-bold m-0">Monthly Executive Reports</h1>
+                <button 
+                    className="btn btn-primary shadow-sm" 
+                    onClick={handleGenerateReports} 
+                    disabled={isGenerating}
+                >
+                    {isGenerating ? (
+                        <>
+                            <span className="spinner-border spinner-border-sm me-2"></span>
+                            Aggregating Data...
+                        </>
+                    ) : (
+                        <>
+                            <i className="bi bi-arrow-repeat me-2"></i>
+                            Refresh / Generate Current Month
+                        </>
+                    )}
+                </button>
+            </div>
 
-                <div className="d-flex justify-content-end align-items-center mb-4">
-                    {/* Removed the global print button because it's confusing */}
-                    <button className="btn btn-primary" onClick={handleGenerate} disabled={isGenerating}>
-                        {isGenerating ? "Generating..." : "Generate Previous Month's Report"}
-                    </button>
-                </div>
-
-                {feedback.message && (
-                    <div className={`alert ${feedback.type === "success" ? "alert-success" : "alert-danger"}`}>
-                        {feedback.message}
-                    </div>
-                )}
-
-                <div className="table-responsive">
-                    <table className="table table-hover align-middle shadow-sm">
-                        <thead className="table-secondary text-center">
+            {/* REPORTS TABLE */}
+            <div className="card border-0 shadow-sm">
+                <div className="table-responsive rounded-3">
+                    <table className="table table-hover align-middle mb-0">
+                        <thead className="table-light">
                             <tr>
-                                <th style={{width: "1%"}}></th>
+                                <th>Report Period</th>
                                 <th>Project</th>
-                                <th>Month</th>
+                                <th>Payroll Status</th>
                                 <th>Total Spend</th>
-                                <th>Action</th> {/* New Action Column */}
+                                <th className="text-center">PDF Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {reports?.length > 0 ? (
+                            {reports && reports.length > 0 ? (
                                 reports.map((report) => (
-                                    <React.Fragment key={report.id}>
-                                        <tr className={expandedRowId === report.id ? "table-active" : ""}>
-                                            <td onClick={() => handleToggleRow(report.id)} style={{cursor: 'pointer'}}>
-                                                <i className={`bi ${expandedRowId === report.id ? 'bi-chevron-down' : 'bi-chevron-right'}`}></i>
-                                            </td>
-                                            <td className='text-center'>{report.project_name}</td>
-                                            <td className='text-center'>{report.report_month}</td>
-                                            <td className='text-center fw-bold text-success'>
-                                                R {new Intl.NumberFormat('en-ZA').format(report.grand_total_spending || 0)}
-                                            </td>
-                                            <td className="text-center">
-                                                {/* FIX 4: The Row Print Button */}
-                                                <button 
-                                                    className="btn btn-sm btn-outline-secondary" 
-                                                    onClick={(e) => {
-                                                        e.stopPropagation(); // Stop row expansion
-                                                        handlePrintReport(report);
-                                                    }}
-                                                    title="Print Executive Report"
-                                                >
-                                                    <i className="bi bi-printer-fill"></i> Print
-                                                </button>
-                                            </td>
-                                        </tr>
-                                        {expandedRowId === report.id && (
-                                            <tr className="table-light">
-                                                <td colSpan="5" className="p-3">
-                                                    {/* Detailed stats view (keeping your existing one) */}
-                                                    <div className="row">
-                                                        <div className="col-md-6">
-                                                            <strong>Labour Cost:</strong> R {report.total_labour_cost}<br/>
-                                                            <strong>Diesel Cost:</strong> R {report.total_diesel_cost}<br/>
-                                                        </div>
-                                                        <div className="col-md-6">
-                                                             <strong>Faults:</strong> {report.total_logged_faults}<br/>
-                                                             <strong>Daily Reports:</strong> {report.total_daily_reports}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </React.Fragment>
+                                    <tr key={report.id}>
+                                        <td className="fw-bold text-muted">
+                                            {new Date(report.report_month_year).toLocaleDateString('en-ZA', { year: 'numeric', month: 'long' })}
+                                        </td>
+                                        <td className="fw-bold text-primary">
+                                            {report.project_name}
+                                        </td>
+                                        <td>
+                                            {report.is_payroll_finalized ? (
+                                                <span className="badge bg-success"><i className="bi bi-check-circle me-1"></i> Finalized</span>
+                                            ) : (
+                                                <span className="badge bg-warning text-dark">Pending</span>
+                                            )}
+                                        </td>
+                                        <td className="fw-bold">
+                                            R {new Intl.NumberFormat('en-ZA').format(report.grand_total_spending)}
+                                        </td>
+                                        <td className="text-center">
+                                            <button 
+                                                className="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-2"
+                                                onClick={() => handlePrint(report)}
+                                                disabled={isPrinting === report.id}
+                                            >
+                                                {isPrinting === report.id ? (
+                                                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                                ) : (
+                                                    <i className="bi bi-file-earmark-pdf-fill"></i>
+                                                )}
+                                                {isPrinting === report.id ? 'Generating...' : 'Download PDF'}
+                                            </button>
+                                        </td>
+                                    </tr>
                                 ))
                             ) : (
-                                <tr><td colSpan="5" className="text-center py-4">No reports found.</td></tr>
+                                <tr>
+                                    <td colSpan="5" className="text-center py-5 text-muted">
+                                        <i className="bi bi-folder2-open display-4 mb-3 d-block opacity-25"></i>
+                                        No reports generated yet. Click "Refresh/Generate" to create them.
+                                    </td>
+                                </tr>
                             )}
                         </tbody>
                     </table>
                 </div>
             </div>
-
-            {/* FIX 5: Pass the SINGLE selected report to the printable component */}
-            <PrintableReport report={reportToPrint} />
-        </>
+        </div>
     );
 }

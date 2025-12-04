@@ -3,8 +3,10 @@
 from ninja import Router
 from django.db.models import Sum, Count
 from typing import List
-from datetime import date, timedelta, timezone
-from dateutil.relativedelta import relativedelta 
+from datetime import date, timedelta
+from dateutil.relativedelta import relativedelta
+# 2. Django Timezone Import (MUST be separate)
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 from django.template.loader import render_to_string

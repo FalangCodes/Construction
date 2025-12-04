@@ -47,3 +47,26 @@ export async function finalizePayroll(projectName, monthStr, otpCode) {
     }
     return res.json();
 }
+
+export async function fetchMonthlyReportPDF(reportId) {
+    const headers = await getAuthHeader();
+    
+    // Call the endpoint: GET /monthly-reports/{id}/pdf
+    // Ensure your backend router is mounted at /monthly-reports
+    const res = await fetch(`${API_BASE_URL}/reports/${reportId}/pdf`, {
+        method: 'GET',
+        headers: headers,
+        cache: 'no-store'
+    });
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Failed to generate PDF.");
+    }
+
+    // The backend returns a simple string (the URL) or a JSON object with the url
+    // Based on our router logic: return 200, report.generated_report.url (String)
+    // So we parse it as JSON if it's wrapped, or text if it's raw. 
+    // Django Ninja usually returns JSON: "https://..."
+    return res.json(); 
+}
