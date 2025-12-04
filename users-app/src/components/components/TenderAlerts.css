@@ -1,0 +1,126 @@
+/* users-app/src/components/components/TenderAlerts.css */
+
+.tenders-section {
+    /* OPTION 1: Clean White (Best if Services is Gray) */
+    /* background-color: #ffffff; */
+
+    /* OPTION 2: Contrast Gray (What you asked for) */
+    /* This is slightly darker than the 'bg-light' of the Services section */
+    background-color: #e9ecef; 
+    
+    padding: 80px 0;
+    border-top: 1px solid #dee2e6; /* Subtle divider line */
+    border-bottom: 1px solid #dee2e6;
+}
+
+.tender-header-badge {
+    background-color: rgba(21, 81, 160, 0.1); /* Your Brand Blue, faded */
+    color: #1551a0;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 0.8rem;
+    display: inline-block;
+    margin-bottom: 1rem;
+}
+
+.tender-item {
+    background: white;
+    border: 1px solid #eef2f6;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Desktop: Horizontal Layout */
+@media (min-width: 992px) {
+    .tender-item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .tender-content {
+        padding-right: 2rem;
+        flex: 1;
+    }
+    
+    .tender-action {
+        min-width: 200px;
+        text-align: right;
+    }
+}
+
+.tender-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+    border-color: #1551a0; /* Brand Blue Border on Hover */
+}
+
+/* The Blue Accent Bar on the left */
+.tender-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background-color: #1551a0; 
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.tender-item:hover::before {
+    opacity: 1;
+}
+
+.closing-date {
+    font-size: 0.85rem;
+    color: #dc3545; /* Red for urgency */
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.tender-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.tender-desc {
+    color: #6c757d;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 0;
+    max-width: 700px;
+}
+
+.btn-download {
+    background-color: #1551a0;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+}
+
+.btn-download:hover {
+    background-color: #0f3d7a; /* Darker blue */
+    color: white;
+}

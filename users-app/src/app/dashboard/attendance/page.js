@@ -145,10 +145,28 @@ export default function AttendancePage() {
     if (!project) return <div className="container mt-5 alert alert-warning">You are not assigned to a project.</div>;
 
     // --- VIEW 1: THE SUBMITTED SUMMARY ---
+    // --- VIEW 1: THE SUBMITTED SUMMARY ---
     if (isSubmitted) {
         const totalPresent = workers.filter(w => w.status === 'present').length;
         const totalAbsent = workers.filter(w => w.status === 'absent').length;
         const totalHours = workers.reduce((acc, w) => acc + parseFloat(w.normal_hours || 0) + parseFloat(w.overtime_hours || 0), 0);
+
+        // Filter for workers who need docs
+        const workersNeedingDocs = workers.filter(w => w.id && (w.status === 'sick' || w.status === 'leave'));
+
+        // Inline handler for uploading
+        const handleFileUpload = async (logId, file) => {
+            if (!file) return;
+            try {
+                // Call the API function we created
+                // Assuming you imported uploadAttendanceDoc at the top
+                await require('@/lib/api/attendance').uploadAttendanceDoc(logId, file); 
+                alert("Document uploaded successfully.");
+                loadData(selectedDate); // Refresh to show it's done
+            } catch (e) {
+                alert(e.message);
+            }
+        };
 
         return (
             <div className="container-fluid py-5 mt-3 attendance-container">
@@ -156,41 +174,69 @@ export default function AttendancePage() {
                     <h2>Attendance Register</h2>
                     <div className="date-picker-group">
                         <label>Date:</label>
-                        <input 
-                            type="date" 
-                            value={selectedDate} 
-                            onChange={(e) => setSelectedDate(e.target.value)} 
-                            max={getLocalDateString()}
-                        />
+                        <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} max={getLocalDateString()}/>
                     </div>
                 </div>
 
-                <div className="summary-card fade-in-up">
-                    <div className="summary-icon">
-                        <i className="bi bi-check-circle-fill"></i>
-                    </div>
+                {/* SUMMARY CARD (Keep existing) */}
+                <div className="summary-card fade-in-up mb-4">
+                    <div className="summary-icon"><i className="bi bi-check-circle-fill"></i></div>
                     <div className="summary-title">Register Submitted</div>
                     <p className="text-muted">Attendance for <strong>{new Date(selectedDate).toDateString()}</strong> has been recorded.</p>
-
                     <div className="summary-stats">
-                        <div className="stat-item">
-                            <div className="stat-value text-success">{totalPresent}</div>
-                            <div className="stat-label">Present</div>
+                        <div className="stat-item"><div className="stat-value text-success">{totalPresent}</div><div className="stat-label">Present</div></div>
+                        <div className="stat-item"><div className="stat-value text-danger">{totalAbsent}</div><div className="stat-label">Absent</div></div>
+                        <div className="stat-item"><div className="stat-value text-primary">{totalHours}</div><div className="stat-label">Total Hrs</div></div>
+                    </div>
+                    <button className="unlock-btn" onClick={() => setIsSubmitted(false)}><i className="bi bi-lock-fill me-2"></i> Unlock to Edit</button>
+                </div>
+
+                {/* --- NEW SECTION: DOCUMENT UPLOADS --- */}
+                {workersNeedingDocs.length > 0 && (
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-header bg-warning-subtle text-dark fw-bold">
+                            <i className="bi bi-file-earmark-medical me-2"></i> Required Documentation (Sick/Leave)
                         </div>
-                        <div className="stat-item">
-                            <div className="stat-value text-danger">{totalAbsent}</div>
-                            <div className="stat-label">Absent</div>
-                        </div>
-                        <div className="stat-item">
-                            <div className="stat-value text-primary">{totalHours}</div>
-                            <div className="stat-label">Total Hrs</div>
+                        <div className="card-body p-0">
+                            <div className="table-responsive">
+                                <table className="table table-hover mb-0 align-middle">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th>Worker</th>
+                                            <th>Status</th>
+                                            <th>Supporting Document</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {workersNeedingDocs.map(w => (
+                                            <tr key={w.id}>
+                                                <td className="fw-bold">{w.worker_name}</td>
+                                                <td><span className="badge bg-secondary">{w.status}</span></td>
+                                                <td>
+                                                    {w.supporting_document_url ? (
+                                                        <a 
+                                                            href={w.supporting_document_url.startsWith('http') ? w.supporting_document_url : `${process.env.NEXT_PUBLIC_API_BASE_URL.replace('/api', '')}${w.supporting_document_url}`}
+                                                            target="_blank"
+                                                            className="text-success text-decoration-none fw-bold"
+                                                        >
+                                                            <i className="bi bi-check-circle-fill me-1"></i> View Submitted Doc
+                                                        </a>
+                                                    ) : (
+                                                        <input 
+                                                            type="file" 
+                                                            className="form-control form-control-sm"
+                                                            onChange={(e) => handleFileUpload(w.id, e.target.files[0])}
+                                                        />
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
-
-                    <button className="unlock-btn" onClick={() => setIsSubmitted(false)}>
-                        <i className="bi bi-lock-fill me-2"></i> Unlock to Edit
-                    </button>
-                </div>
+                )}
             </div>
         );
     }

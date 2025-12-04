@@ -1,14 +1,18 @@
 # backend-app/api/routers/attendance.py
-from ninja import Router
+from ninja import Router, File, UploadedFile
 from typing import List
 from django.shortcuts import get_object_or_404
 from django.db import transaction
+from django.core.files.base import ContentFile
+from io import StringIO
+import csv
+from ..models import SecurityOTP
 from datetime import date
 
-from ..models import Worker, AttendanceLog, Project, SiteManager
+from ..models import PayRun, Worker, AttendanceLog, Project, SiteManager, FinanceRecord, SecurityOTP
 from ..schemas.attendance import (
-    MonthlyAttendanceSummarySchema, WorkerSchema, WorkerCreateSchema, 
-    AttendanceLogSchema, BulkAttendanceSubmitSchema, WorkerUpdateSchema
+    MonthlyAttendanceSummarySchema, PayRunOutSchema, WorkerSchema, WorkerCreateSchema, 
+    AttendanceLogSchema, BulkAttendanceSubmitSchema, WorkerUpdateSchema, PayRunCreateSchema, PayRunOutSchema
 )
 from ..security import GlobalAuth
 
@@ -215,3 +219,142 @@ def get_monthly_attendance(request, project_name: str, month_str: str):
             stats["total_pay_due"] += float(log.daily_cost or 0)
 
     return list(worker_stats.values())
+
+@attendance_router.post("/{log_id}/upload-doc", response={200: str})
+def upload_attendance_doc(request, log_id: int, file: UploadedFile = File(...)):
+    """
+    Uploads a sick note or leave form for a specific attendance entry.
+    """
+    log = get_object_or_404(AttendanceLog, id=log_id)
+    
+    # Optional: Validation
+    # if log.status not in ['sick', 'leave']:
+    #     return 400, "Documents only allowed for Sick or Leave entries."
+
+    log.supporting_document = file
+    log.save()
+    
+    return 200, log.supporting_document.url
+
+@attendance_router.get("/pay-run/preview", response=List[MonthlyAttendanceSummarySchema])
+def preview_pay_run(request, project_name: str, start_date: date, end_date: date):
+    """
+    Calculates wages for a CUSTOM date range.
+    Does NOT save anything. Used for the Admin Review table.
+    """
+    project = get_object_or_404(Project, project_name=project_name)
+    
+    # 1. Fetch Logs in Range
+    logs = AttendanceLog.objects.filter(
+        project=project, 
+        date__range=[start_date, end_date]
+    ).select_related('worker')
+
+    # 2. Reuse Aggregation Logic (Similar to monthly summary but strictly date filtered)
+    worker_stats = {}
+    
+    # Pre-fill active workers so even those with 0 hours appear
+    all_workers = Worker.objects.filter(project=project, is_active=True)
+    for w in all_workers:
+        worker_stats[w.id] = {
+            "worker_id": w.id,
+            "worker_name": f"{w.first_name} {w.last_name}",
+            "daily_rate": w.daily_rate,
+            "total_days": 0,
+            "total_normal_hours": 0.0,
+            "total_overtime_hours": 0.0,
+            "total_pay_due": 0.0,
+            "logs": []
+        }
+
+    for log in logs:
+        wid = log.worker.id
+        if wid not in worker_stats: continue
+        
+        stats = worker_stats[wid]
+        stats["logs"].append(log) # Schema handles serialization
+        
+        if log.status == 'present':
+            stats["total_days"] += 1
+            stats["total_normal_hours"] += float(log.normal_hours)
+            stats["total_overtime_hours"] += float(log.overtime_hours)
+            stats["total_pay_due"] += float(log.daily_cost or 0)
+
+    return list(worker_stats.values())
+
+@attendance_router.post("/pay-run/finalize", response={200: PayRunOutSchema, 400: str, 403: str})
+@transaction.atomic
+def finalize_pay_run(request, payload: PayRunCreateSchema):
+    """
+    1. Validates OTP.
+    2. locks records (conceptually).
+    3. Creates Finance Record & PayRun.
+    4. Generates Bank CSV.
+    """
+    user = request.user
+    
+    # 1. Verify OTP
+    otp = SecurityOTP.objects.filter(user=user, code=payload.otp_code, is_used=False, action='payroll_approval').first()
+    if not otp or not otp.is_valid():
+        return 403, "Invalid or expired Security Code."
+    
+    otp.is_used = True
+    otp.save()
+
+    project = get_object_or_404(Project, project_name=payload.project_name)
+
+    # 2. Calculate Final Totals
+    logs = AttendanceLog.objects.filter(
+        project=project, 
+        date__range=[payload.start_date, payload.end_date],
+        status='present' # Only pay for present days
+    )
+    
+    total_payout = sum(log.daily_cost or 0 for log in logs)
+    if total_payout == 0:
+        return 400, "No payout amount calculated for this period."
+
+    # 3. Create Finance Record (The Ledger Entry)
+    finance_rec = FinanceRecord.objects.create(
+        project=project,
+        category='labour',
+        amount=total_payout,
+        date=date.today(),
+        notes=f"Pay Run: {payload.start_date} to {payload.end_date} (Approved by {user.username})"
+    )
+
+    # 4. Create PayRun (The Operational Record)
+    pay_run = PayRun.objects.create(
+        project=project,
+        start_date=payload.start_date,
+        end_date=payload.end_date,
+        total_workers=logs.values('worker').distinct().count(),
+        total_payout=total_payout,
+        finance_record=finance_rec,
+        created_by=user
+    )
+
+    # 5. Generate Simple CSV for Bank (Example Format)
+    csv_buffer = StringIO()
+    writer = csv.writer(csv_buffer)
+    writer.writerow(['Worker Name', 'ID Number', 'Amount', 'Reference'])
+    
+    # Group by worker to get single line per person
+    worker_totals = {}
+    for log in logs:
+        if log.worker_id not in worker_totals:
+            worker_totals[log.worker_id] = {'name': str(log.worker), 'id_num': log.worker.id_number, 'amount': 0}
+        worker_totals[log.worker_id]['amount'] += (log.daily_cost or 0)
+        
+    for wid, data in worker_totals.items():
+        writer.writerow([data['name'], data['id_num'], data['amount'], f"Wages {payload.end_date}"])
+        
+    # Save CSV to the model
+    pay_run.payment_file.save(f"payroll_{project.project_name}_{payload.end_date}.csv", ContentFile(csv_buffer.getvalue()))
+
+    return 200, pay_run
+
+@attendance_router.get("/pay-run/history", response=List[PayRunOutSchema])
+def list_pay_runs(request, project_name: str):
+    """List previous pay runs for audit."""
+    return PayRun.objects.filter(project__project_name=project_name).order_by('-created_at')

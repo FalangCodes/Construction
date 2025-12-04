@@ -10,9 +10,10 @@ async function getAuthHeader() {
 }
 
 export async function generateOTP() {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/security/generate-otp`, {
         method: 'POST',
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!res.ok) throw new Error('Failed to send OTP');
     return res.json();

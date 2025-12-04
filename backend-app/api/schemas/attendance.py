@@ -1,7 +1,7 @@
 # backend-app/api/schemas/attendance.py
 from ninja import Schema
 from typing import List, Optional
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 # --- WORKER SCHEMAS ---
@@ -34,6 +34,14 @@ class AttendanceLogSchema(Schema):
     overtime_hours: Decimal
     daily_cost: Optional[float] = 0.0
     date: date
+    supporting_document_url: Optional[str] = None
+
+    @staticmethod
+    def resolve_supporting_document_url(obj):
+        # Handle both dicts (if manual) and model instances
+        if hasattr(obj, 'supporting_document') and obj.supporting_document:
+            return obj.supporting_document.url
+        return None
 
     @staticmethod
     def resolve_worker_name(obj):
@@ -81,3 +89,29 @@ class MonthlyAttendanceSummarySchema(Schema):
     total_overtime_hours: float
     total_pay_due: float
     logs: List[AttendanceLogSchema] # Nested list of every day's log
+
+# Input for creating a Pay Run
+class PayRunCreateSchema(Schema):
+    project_name: str
+    start_date: date
+    end_date: date
+    otp_code: str # Security requirement
+
+# Output for the Pay Run History List
+class PayRunOutSchema(Schema):
+    id: int
+    project_name: str
+    start_date: date
+    end_date: date
+    total_workers: int
+    total_payout: float
+    created_at: datetime
+    payment_file_url: Optional[str] = None
+
+    @staticmethod
+    def resolve_project_name(obj):
+        return obj.project.project_name
+
+    @staticmethod
+    def resolve_payment_file_url(obj):
+        return obj.payment_file.url if obj.payment_file else None

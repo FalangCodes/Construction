@@ -12,7 +12,7 @@ from .models import (
     # Reporting Models
     MonthlyReport,
     #HR
-    Worker, AttendanceLog, SecurityOTP
+    Worker, AttendanceLog, SecurityOTP, Tender, PayRun,
 )
 
 # --- CORE BUSINESS MODELS ---
@@ -232,4 +232,17 @@ class SecurityOTPAdmin(admin.ModelAdmin):
     list_display = ('user', 'code', 'action', 'created_at', 'is_used')
     list_filter = ('action', 'is_used', 'created_at')
     search_fields = ('user__username', 'code')
+    date_hierarchy = 'created_at'
+
+@admin.register(Tender)
+class TenderAdmin(admin.ModelAdmin):
+    list_display = ('title', 'closing_date', 'created_at')
+    search_fields = ('title', 'description')
+    date_hierarchy = 'created_at'
+
+@admin.register(PayRun)
+class PayRunAdmin(admin.ModelAdmin):
+    list_display = ('id', 'project', 'start_date', 'end_date', 'total_payout', 'created_at')
+    list_filter = ('project', 'start_date', 'end_date')
+    search_fields = ('project__project_name',)
     date_hierarchy = 'created_at'

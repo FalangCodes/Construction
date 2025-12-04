@@ -17,18 +17,21 @@ async function getAuthHeader() {
 
 export async function fetchProjectWorkflows(projectId) {
   if (!projectId) return []; 
+  const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/workflows/project-workflows/${projectId}/`, {
     cache: "no-store",
-    headers: getAuthHeader(),
+    headers: headers,
   });
   if (!res.ok) throw new Error("Failed to fetch project workflows");
   return res.json();
 }
 
 export const getWorkflows = async () => {
+    
+    const headers = await getAuthHeader();
     const response = await fetch(`${API_BASE_URL}/workflows/`, {
         method: 'GET',
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!response.ok) {
         throw new Error('Failed to fetch workflows.');

@@ -3,10 +3,13 @@
 from ninja import Router
 from django.db.models import Sum, Count
 from typing import List
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from dateutil.relativedelta import relativedelta 
 from django.shortcuts import get_object_or_404
 from django.db import transaction
+from django.template.loader import render_to_string
+import weasyprint
+from django.core.files.base import ContentFile
 # Import necessary models
 from ..models import (
     Project, MonthlyReport, FinanceRecord, MaintenanceRequest,
@@ -189,3 +192,37 @@ def finalize_payroll(request, project_name: str, month_str: str, otp_code: str):
     report.save()
 
     return 200, "Payroll finalized and recorded in finance."
+
+@reports_router.get("/{report_id}/pdf", response={200: str})
+def generate_monthly_report_pdf(request, report_id: int, regenerate: bool = False):
+    """
+    Generates a PDF for the monthly report.
+    If it already exists in S3, returns the link.
+    If not (or regenerate=True), it builds it, saves to S3, and returns the link.
+    """
+    report = get_object_or_404(MonthlyReport, id=report_id)
+
+    # 1. CHECK: Return existing if valid
+    if report.generated_report and not regenerate:
+        return 200, report.generated_report.url
+
+    # 2. RENDER HTML
+    context = {'report': report}
+    html_string = render_to_string('reports/monthly_report.html', context)
+
+    # 3. GENERATE PDF (In Memory)
+    pdf_file = weasyprint.HTML(string=html_string).write_pdf()
+
+    # 4. SAVE TO S3
+    # Format: Report_ProjectName_YYYY-MM-DD.pdf
+    filename = f"Report_{report.project.project_name}_{report.report_month_year}.pdf"
+    
+    # Delete old file if overwriting to save space/confusion
+    if report.generated_report:
+        report.generated_report.delete(save=False)
+
+    report.generated_report.save(filename, ContentFile(pdf_file))
+    report.generated_at = timezone.now()
+    report.save()
+
+    return 200, report.generated_report.url

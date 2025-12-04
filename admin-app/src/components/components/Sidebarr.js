@@ -51,7 +51,7 @@ export default function Sidebarr() {
         { href: "/dashboard/admin/maintain-quotes", icon: "bi-chat-left-text", text: "Maintain Quotes" },
         { href: "/dashboard/admin/maintain-projects", icon: "bi-hammer", text: "Maintain Projects" },
         { href: "/dashboard/admin/maintain-suppliers-invoices", icon: "bi-receipt", text: "Suppliers & Invoices" },
-        { href: "/dashboard/admin/maintain-purchase-orders", icon: "bi-cart-check", text: "Purchase Orders" },
+        { href: "/dashboard/admin/purchase-orders", icon: "bi-cart-check", text: "Purchase Orders" },
         { href: "/dashboard/admin/maintain-vehicles", icon: "bi-truck", text: "Vehicles & Equipment" },
         { href: "/dashboard/admin/maintain-diesel", icon: "bi-fuel-pump", text: "Maintain Diesel" },
         { href: "/dashboard/admin/maintain-faults", icon: "bi-bug-fill", text: "Maintain Faults" },

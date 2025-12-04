@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import './Home.css';
 import { useState } from 'react';
 import { submitContactForm } from '../lib/api/contact'; 
+import TenderAlerts from '@/components/components/TenderAlerts';
 
 export default function Home() {
   const [formState, setFormState] = useState({
@@ -239,6 +240,12 @@ const handleSubmit = async (e) => {
           </div>
         </div>
       </section>
+
+      <div id="tenders-anchor">
+        <TenderAlerts />
+      </div>
+
+      
 
       {/* Gallery */}
       <section id="gallery" className="container my-5 text-center">

@@ -13,11 +13,12 @@ async function getAuthHeader() {
 
 // Fetch Purchase Orders (with optional filters)
 export async function fetchPurchaseOrders(filters = {}) {
+    const headers = await getAuthHeader();
     const queryParams = new URLSearchParams(filters).toString();
     const url = `${API_BASE_URL}/purchase-orders?${queryParams}`;
     const res = await fetch(url, {
         cache: "no-store",
-        headers: getAuthHeader(),
+        headers: headers,
         next: { tags: ['purchase_orders'] }
     });
     if (!res.ok) {
@@ -26,11 +27,25 @@ export async function fetchPurchaseOrders(filters = {}) {
     return res.json();
 };
 
+export async function fetchMyPurchaseOrders() {
+    const headers = await getAuthHeader();
+    // Assuming you have an endpoint that filters by 'requested_by' or similar
+    // You might need to update backend 'list_purchase_orders' to support ?my_orders=true or similar
+    // For now, let's assume the standard list endpoint filters by project context if you are a manager.
+    const res = await fetch(`${API_BASE_URL}/purchase-orders`, {
+        cache: "no-store",
+        headers: headers,
+    });
+    if (!res.ok) throw new Error("Failed to fetch purchase orders");
+    return res.json();
+}
+
 // Fetch a single Purchase Order by ID
 export async function fetchPurchaseOrderById(poId) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/purchase-orders/${poId}`, {
         cache: "no-store",
-        headers: getAuthHeader(),
+        headers: headers,
          next: { tags: [`purchase_order_${poId}`] } // Tag specific PO
     });
     if (!res.ok) {
@@ -43,6 +58,7 @@ export async function fetchPurchaseOrderById(poId) {
 
 // Create a new Purchase Order
 export async function createPurchaseOrder(poData) {
+    const headers = await getAuthHeader();
     // Basic validation for line items
      if (!poData.line_items || poData.line_items.length === 0) {
         throw new Error("Purchase Order must contain at least one line item.");
@@ -55,7 +71,7 @@ export async function createPurchaseOrder(poData) {
     const res = await fetch(`${API_BASE_URL}/purchase-orders`, {
         method: 'POST',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(poData),
@@ -70,13 +86,14 @@ export async function createPurchaseOrder(poData) {
 
 // Update Purchase Order Status (Approve/Reject)
 export async function updatePurchaseOrderStatus(poId, status) {
+    const headers = await getAuthHeader();
      if (!['approved', 'rejected'].includes(status.toLowerCase())) {
         throw new Error("Invalid status provided.");
      }
     const res = await fetch(`${API_BASE_URL}/purchase-orders/${poId}/status`, {
         method: 'PATCH',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ status: status }),
@@ -92,9 +109,10 @@ export async function updatePurchaseOrderStatus(poId, status) {
 
 // Delete a Purchase Order
 export async function deletePurchaseOrder(poId) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/purchase-orders/${poId}`, {
         method: 'DELETE',
-        headers: getAuthHeader(),
+        headers: headers,
     });
      if (!res.ok && res.status !== 204) { // Allow 204 No Content
         const errorData = await res.json().catch(() => ({}));
@@ -103,4 +121,25 @@ export async function deletePurchaseOrder(poId) {
     revalidateTag('purchase_orders');
     revalidateTag(`purchase_order_${poId}`);
     return null; // Return null or appropriate value for 204/success
+}
+
+export async function confirmPODelivery(poId, file) {
+    const headers = await getAuthHeader();
+    delete headers['Content-Type']; // Let browser set boundary
+
+    const formData = new FormData();
+    formData.append('delivery_note', file);
+
+    const res = await fetch(`${API_BASE_URL}/purchase-orders/${poId}/confirm-delivery`, {
+        method: 'POST',
+        headers: headers,
+        body: formData,
+    });
+
+    if (!res.ok) {
+        const error = await res.json().catch(() => ({}));
+        throw new Error(error?.message || "Failed to confirm delivery.");
+    }
+
+    return res.json();
 }

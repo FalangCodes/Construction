@@ -45,12 +45,46 @@ export async function updateWorker(workerId, data) {
     return res.json();
 }
 
-export async function fetchMonthlyAttendance(projectName, monthStr) {
+export async function previewPayRun(projectName, startDate, endDate) {
     const headers = await getAuthHeader();
-    const res = await fetch(`${API_BASE_URL}/attendance/monthly-summary?project_name=${projectName}&month_str=${monthStr}`, {
-        cache: "no-store",
-        headers: headers,
+    // Build query string
+    const params = new URLSearchParams({
+        project_name: projectName,
+        start_date: startDate,
+        end_date: endDate
     });
-    if (!res.ok) throw new Error('Failed to fetch attendance summary');
+
+    const res = await fetch(`${API_BASE_URL}/attendance/pay-run/preview?${params}`, {
+        headers: headers,
+        cache: 'no-store'
+    });
+
+    if (!res.ok) throw new Error("Failed to load preview.");
+    return res.json();
+}
+
+export async function finalizePayRun(payload) {
+    // Payload: { project_name, start_date, end_date, otp_code }
+    const headers = await getAuthHeader();
+    const res = await fetch(`${API_BASE_URL}/attendance/pay-run/finalize`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Failed to finalize payroll.");
+    }
+    return res.json();
+}
+
+export async function fetchPayRunHistory(projectName) {
+    const headers = await getAuthHeader();
+    const res = await fetch(`${API_BASE_URL}/attendance/pay-run/history?project_name=${projectName}`, {
+        headers: headers,
+        cache: 'no-store'
+    });
+    if (!res.ok) throw new Error("Failed to fetch history.");
     return res.json();
 }

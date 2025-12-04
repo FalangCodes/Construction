@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import useSWR, { mutate } from 'swr';
 import { fetchMyDieselRequests, confirmDieselFill } from '@/lib/api/diesel';
 import { fetchMyMaintenanceRequests, confirmMaintenanceCompletion } from '@/lib/api/maintenance'; 
+import { fetchMyPurchaseOrders, confirmPODelivery } from '@/lib/api/purchase_orders';
 import LoadingScreen from '@/components/components/LoadingScreen';
 import './MyRequests.css'; 
 
@@ -20,6 +21,7 @@ const getStatusClass = (status) => {
 export default function MyRequestsPage() {
     const { data: dieselRequests, error: dieselError, isLoading: isDieselLoading } = useSWR('myDieselRequests', fetchMyDieselRequests);
     const { data: maintenanceRequests, error: maintenanceError, isLoading: isMaintenanceLoading } = useSWR('myMaintenanceRequests', fetchMyMaintenanceRequests);
+    const { data: purchaseOrders, error: poError, isLoading: isPOLoading } = useSWR('myPurchaseOrders', fetchMyPurchaseOrders);
 
     // --- STATE FOR DIESEL MODAL ---
     const [selectedRequest, setSelectedRequest] = useState(null);
@@ -35,45 +37,20 @@ export default function MyRequestsPage() {
     const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(false);
     const [selectedMaintenance, setSelectedMaintenance] = useState(null);
     const [isMaintenanceSubmitting, setIsMaintenanceSubmitting] = useState(false);
+    const [dieselFile, setDieselFile] = useState(null);
     // NEW: Feedback state for the modal
-    const [modalFeedback, setModalFeedback] = useState({ type: '', message: '' });
 
-    // --- DIESEL HANDLERS (Unchanged) ---
-    const handleOpenConfirmModal = (req) => {
-        setSelectedRequest(req);
-        setFormData({
-            actual_quantity: req.quantity, 
-            filled_at_odometer: '',
-            is_full_tank: true
-        });
-        setIsModalOpen(true);
-    };
+    const [poModalOpen, setPoModalOpen] = useState(false);
+    const [selectedPO, setSelectedPO] = useState(null);
+    const [poFile, setPoFile] = useState(null);
+    const [isPOSubmitting, setIsPOSubmitting] = useState(false);
+
+    const [modalFeedback, setModalFeedback] = useState({ type: '', message: '' });
 
     const handleCloseModal = () => {
         setIsModalOpen(false);
         setSelectedRequest(null);
         setIsSubmitting(false);
-    };
-
-    const handleSubmitConfirm = async (e) => {
-        e.preventDefault();
-        if (!selectedRequest) return;
-
-        setIsSubmitting(true);
-        try {
-            await confirmDieselFill(selectedRequest.id, {
-                actual_quantity: parseFloat(formData.actual_quantity),
-                filled_at_odometer: parseFloat(formData.filled_at_odometer),
-                is_full_tank: formData.is_full_tank
-            });
-            alert("Fill confirmed successfully!"); // You can replace this with a modal too later if you want
-            mutate('myDieselRequests'); 
-            handleCloseModal();
-        } catch (error) {
-            alert(error.message);
-        } finally {
-            setIsSubmitting(false);
-        }
     };
     
     // --- MAINTENANCE HANDLERS ---
@@ -121,11 +98,76 @@ export default function MyRequestsPage() {
         }
     };
 
-    if (isDieselLoading || isMaintenanceLoading) {
+    const handleOpenConfirmModal = (req) => {
+        setSelectedRequest(req);
+        setDieselFile(null); // Reset file
+        setFormData({
+            actual_quantity: req.quantity, 
+            filled_at_odometer: '',
+            is_full_tank: true
+        });
+        setIsModalOpen(true);
+    };
+
+    const handleSubmitConfirm = async (e) => {
+        e.preventDefault();
+        if (!selectedRequest) return;
+        
+        // Client-side Validation
+        if (!dieselFile) {
+            alert("Please upload a photo of the slip or pump.");
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            // Pass the file as the 3rd argument
+            await confirmDieselFill(selectedRequest.id, {
+                actual_quantity: parseFloat(formData.actual_quantity),
+                filled_at_odometer: parseFloat(formData.filled_at_odometer),
+                is_full_tank: formData.is_full_tank
+            }, dieselFile);
+            
+            alert("Fill confirmed successfully!");
+            mutate('myDieselRequests'); 
+            handleCloseModal();
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleOpenPOModal = (po) => {
+        setSelectedPO(po);
+        setPoFile(null);
+        setPoModalOpen(true);
+    };
+
+    const handleConfirmDelivery = async (e) => {
+        e.preventDefault();
+        if (!selectedPO || !poFile) {
+            alert("Please upload the Delivery Note.");
+            return;
+        }
+        setIsPOSubmitting(true);
+        try {
+            await confirmPODelivery(selectedPO.id, poFile);
+            alert("Delivery Confirmed! Order marked as Completed.");
+            mutate('myPurchaseOrders');
+            setPoModalOpen(false);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setIsPOSubmitting(false);
+        }
+    };
+
+    if (isDieselLoading || isMaintenanceLoading || isPOLoading) {
         return <LoadingScreen icon="bi-card-list" message="Loading Your Requests..." />;
     }
 
-    if (dieselError || maintenanceError) {
+    if (dieselError || maintenanceError || poError) {
         return <div className="container mt-4 alert alert-danger">Failed to load requests. Please try again.</div>;
     }
 
@@ -190,6 +232,72 @@ export default function MyRequestsPage() {
                 </div>
             </div>
 
+            {isModalOpen && (
+                <>
+                    <div className="modal-backdrop fade show"></div>
+                    <div className={`modal fade show d-block`} tabIndex="-1">
+                        <div className="modal-dialog">
+                            <div className="modal-content">
+                                <div className="modal-header bg-success text-white">
+                                    <h5 className="modal-title">Confirm Diesel Refill</h5>
+                                    <button type="button" className="btn-close btn-close-white" onClick={handleCloseModal}></button>
+                                </div>
+                                <form onSubmit={handleSubmitConfirm}>
+                                    <div className="modal-body">
+                                        
+                                        {/* Existing Fields */}
+                                        <div className="mb-3">
+                                            <label className="form-label fw-bold">Actual Litres Poured</label>
+                                            <input 
+                                                type="number" step="0.01" className="form-control" required
+                                                value={formData.actual_quantity}
+                                                onChange={e => setFormData({...formData, actual_quantity: e.target.value})}
+                                            />
+                                        </div>
+                                        <div className="mb-3">
+                                            <label className="form-label fw-bold">Current Odometer / Hour Meter</label>
+                                            <input 
+                                                type="number" step="0.1" className="form-control" required placeholder="e.g. 12500.5"
+                                                value={formData.filled_at_odometer}
+                                                onChange={e => setFormData({...formData, filled_at_odometer: e.target.value})}
+                                            />
+                                        </div>
+                                        
+                                        {/* --- NEW FILE INPUT --- */}
+                                        <div className="mb-3">
+                                            <label className="form-label fw-bold">Proof of Fill (Slip/Photo)</label>
+                                            <input 
+                                                type="file" 
+                                                className="form-control" 
+                                                accept="image/*,.pdf"
+                                                onChange={(e) => setDieselFile(e.target.files[0])}
+                                                required 
+                                            />
+                                            <div className="form-text">Upload a clear photo of the receipt or pump reading.</div>
+                                        </div>
+
+                                        <div className="form-check mb-3">
+                                            <input 
+                                                className="form-check-input" type="checkbox" id="fullTankCheck"
+                                                checked={formData.is_full_tank}
+                                                onChange={e => setFormData({...formData, is_full_tank: e.target.checked})}
+                                            />
+                                            <label className="form-check-label" htmlFor="fullTankCheck">Tank filled to FULL</label>
+                                        </div>
+                                    </div>
+                                    <div className="modal-footer">
+                                        <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>Cancel</button>
+                                        <button type="submit" className="btn btn-success" disabled={isSubmitting}>
+                                            {isSubmitting ? 'Uploading...' : 'Confirm Fill'}
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
+
             {/* --- MAINTENANCE REQUESTS TABLE --- */}
             <div className="card shadow-sm">
                 <div className="card-header">
@@ -250,56 +358,7 @@ export default function MyRequestsPage() {
                 </div>
             </div>
 
-            {/* --- CONFIRMATION MODAL FOR DIESEL --- */}
-            {isModalOpen && (
-                <>
-                    <div className="modal-backdrop fade show"></div>
-                    <div className={`modal fade show d-block`} tabIndex="-1">
-                        <div className="modal-dialog">
-                            <div className="modal-content">
-                                <div className="modal-header bg-success text-white">
-                                    <h5 className="modal-title">Confirm Diesel Refill</h5>
-                                    <button type="button" className="btn-close btn-close-white" onClick={handleCloseModal}></button>
-                                </div>
-                                <form onSubmit={handleSubmitConfirm}>
-                                    <div className="modal-body">
-                                        <div className="mb-3">
-                                            <label className="form-label fw-bold">Actual Litres Poured</label>
-                                            <input 
-                                                type="number" step="0.01" className="form-control" required
-                                                value={formData.actual_quantity}
-                                                onChange={e => setFormData({...formData, actual_quantity: e.target.value})}
-                                            />
-                                        </div>
-                                        <div className="mb-3">
-                                            <label className="form-label fw-bold">Current Odometer / Hour Meter</label>
-                                            <input 
-                                                type="number" step="0.1" className="form-control" required placeholder="e.g. 12500.5"
-                                                value={formData.filled_at_odometer}
-                                                onChange={e => setFormData({...formData, filled_at_odometer: e.target.value})}
-                                            />
-                                        </div>
-                                        <div className="form-check mb-3">
-                                            <input 
-                                                className="form-check-input" type="checkbox" id="fullTankCheck"
-                                                checked={formData.is_full_tank}
-                                                onChange={e => setFormData({...formData, is_full_tank: e.target.checked})}
-                                            />
-                                            <label className="form-check-label" htmlFor="fullTankCheck">Tank filled to FULL</label>
-                                        </div>
-                                    </div>
-                                    <div className="modal-footer">
-                                        <button type="button" className="btn btn-secondary" onClick={handleCloseModal}>Cancel</button>
-                                        <button type="submit" className="btn btn-success" disabled={isSubmitting}>
-                                            {isSubmitting ? 'Saving...' : 'Confirm Fill'}
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </>
-            )}
+        
 
             {/* --- MAINTENANCE CONFIRMATION MODAL WITH FEEDBACK --- */}
             {maintenanceModalOpen && selectedMaintenance && (
@@ -388,6 +447,106 @@ export default function MyRequestsPage() {
                                             </button>
                                         </>
                                     )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
+            <div className="card shadow-sm mb-4">
+                <div className="card-header bg-white">
+                    <h4 className="mb-0 text-primary">Material Orders</h4>
+                </div>
+                <div className="card-body">
+                    <div className="table-responsive">
+                        <table className="table table-hover align-middle table-bordered">
+                            <thead className="table-secondary">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Supplier</th>
+                                    <th>Details</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {purchaseOrders?.length > 0 ? (
+                                    purchaseOrders.map(po => (
+                                        <tr key={po.id}>
+                                            <td>{new Date(po.request_date).toLocaleDateString()}</td>
+                                            <td className="fw-bold">{po.supplier_name}</td>
+                                            <td className="small text-muted">
+                                                {po.line_items?.[0]?.description} 
+                                                {po.line_items?.length > 1 && ` + ${po.line_items.length - 1} more`}
+                                            </td>
+                                            <td>R {parseFloat(po.total_amount).toFixed(2)}</td>
+                                            <td>
+                                                <span className={`badge ${getStatusClass(po.status)}`}>
+                                                    {po.status}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {po.status === 'approved' && (
+                                                    <button 
+                                                        className="btn btn-sm btn-success"
+                                                        onClick={() => handleOpenPOModal(po)}
+                                                    >
+                                                        <i className="bi bi-box-seam me-1"></i> Confirm Delivery
+                                                    </button>
+                                                )}
+                                                {po.status === 'completed' && (
+                                                    <span className="text-success small">
+                                                        <i className="bi bi-check-all"></i> Received
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr><td colSpan="6" className="text-center">No purchase orders found.</td></tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {/* --- PO CONFIRMATION MODAL --- */}
+            {poModalOpen && selectedPO && (
+                <>
+                    <div className="modal-backdrop fade show"></div>
+                    <div className="modal fade show d-block" tabIndex="-1">
+                        <div className="modal-dialog modal-dialog-centered">
+                            <div className="modal-content">
+                                <div className="modal-header bg-success text-white">
+                                    <h5 className="modal-title">Confirm Goods Received</h5>
+                                    <button type="button" className="btn-close btn-close-white" onClick={() => setPoModalOpen(false)}></button>
+                                </div>
+                                <div className="modal-body">
+                                    <p>You are confirming receipt of goods from <strong>{selectedPO.supplier_name}</strong>.</p>
+                                    
+                                    <div className="mb-3">
+                                        <label className="form-label fw-bold">Upload Delivery Note / Waybill</label>
+                                        <input 
+                                            type="file" 
+                                            className="form-control" 
+                                            accept="image/*,.pdf"
+                                            onChange={(e) => setPoFile(e.target.files[0])}
+                                            required
+                                        />
+                                        <div className="form-text">Please upload a clear photo of the signed delivery note.</div>
+                                    </div>
+                                </div>
+                                <div className="modal-footer">
+                                    <button type="button" className="btn btn-secondary" onClick={() => setPoModalOpen(false)}>Cancel</button>
+                                    <button 
+                                        type="button" 
+                                        className="btn btn-success" 
+                                        onClick={handleConfirmDelivery}
+                                        disabled={isPOSubmitting}
+                                    >
+                                        {isPOSubmitting ? 'Uploading...' : 'Confirm Received'}
+                                    </button>
                                 </div>
                             </div>
                         </div>

@@ -8,6 +8,7 @@ import { fetchProfile as fetchCurrentUser } from '@/lib/api/profile';
 import { useState, useEffect } from 'react';
 import LoadingScreen from '@/components/components/LoadingScreen';
 import './Dashboard.css';
+import Link from 'next/link';
 
 // ... (KpiCard component remains the same) ...
 const KpiCard = ({ title, value, icon, subtext }) => (
@@ -193,11 +194,11 @@ export default function DashboardPage() {
                             <h5 className="card-title">Pending Approvals</h5>
                             <ul className="list-group list-group-flush">
                                 <li className="list-group-item d-flex justify-content-between align-items-center">
-                                    Diesel Requests
+                                     <Link  href="/dashboard/admin/maintain-diesel" className="ms-2">Diesel Requests</Link>
                                     <span className="badge bg-primary rounded-pill">{summary.operational_status.pending_diesel_requests}</span>
                                 </li>
                                 <li className="list-group-item d-flex justify-content-between align-items-center">
-                                    Maintenance Requests
+                                    <Link href="/dashboard/admin/maintain-maintenance" className="ms-2">Maintenance Requests</Link>
                                     <span className="badge bg-primary rounded-pill">{summary.operational_status.pending_maintenance_requests}</span>
                                 </li>
                             </ul>
@@ -210,7 +211,7 @@ export default function DashboardPage() {
                             <h5 className="card-title">Attention Required</h5>
                             <ul className="list-group list-group-flush">
                                <li className="list-group-item d-flex justify-content-between align-items-center">
-                                    Logged Faults
+                                    <Link href="/dashboard/admin/maintain-faults" className="ms-2">Logged Faults</Link>
                                     <span className="badge bg-danger rounded-pill">{summary.operational_status.logged_faults}</span>
                                 </li>
                             </ul>

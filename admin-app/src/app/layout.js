@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 
 
 export const metadata = {
-  title: "BBT Construction",
+  title: "BBT | Admin",
   description: "BBT Construction App",
 };
 

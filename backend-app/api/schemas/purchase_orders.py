@@ -34,6 +34,7 @@ class PurchaseOrderSchema(Schema):
     project_id: str # Changed to project_name
     workflow_id: Optional[int] = None
     supplier_id: int
+    delivery_note_url: Optional[str] = None
     supplier_name: str # Add supplier name
     request_date: date
     total_amount: Decimal # Calculated total
@@ -55,6 +56,12 @@ class PurchaseOrderSchema(Schema):
     @staticmethod
     def resolve_requested_by_username(obj):
         return obj.requested_by.username if obj.requested_by else "N/A"
+    
+    @staticmethod
+    def resolve_delivery_note_url(obj):
+        if obj.delivery_note:
+            return obj.delivery_note.url
+        return None
 
 # Schema specifically for updating the status (approve/reject)
 class PurchaseOrderStatusUpdateSchema(Schema):

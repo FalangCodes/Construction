@@ -166,31 +166,32 @@ export async function updateDieselPrice(newPrice) {
     return res.json();
 }
 
-export async function confirmDieselFill(requestId, confirmationData) {
-    /**
-     * Sends the actual fill details to the backend.
-     * confirmationData should look like:
-     * {
-     * actual_quantity: 210.5,
-     * filled_at_odometer: 12500,
-     * is_full_tank: true
-     * }
-     */
+export async function confirmDieselFill(requestId, confirmationData, file) {
     const headers = await getAuthHeader();
-    const url = `${API_BASE_URL}/diesel-requests/${requestId}/confirm-fill/`;
+    // CRITICAL: Remove 'Content-Type' so browser sets the multipart boundary
+    delete headers['Content-Type'];
 
-    const res = await fetch(url, {
+    const formData = new FormData();
+    formData.append('actual_quantity', confirmationData.actual_quantity);
+    formData.append('filled_at_odometer', confirmationData.filled_at_odometer);
+    // Convert boolean to string for FormData
+    formData.append('is_full_tank', confirmationData.is_full_tank);
+    
+    if (file) {
+        formData.append('proof_of_fill', file);
+    } else {
+        throw new Error("A proof of fill (slip/photo) is required.");
+    }
+
+    const res = await fetch(`${API_BASE_URL}/diesel-requests/${requestId}/confirm-fill/`, {
         method: 'POST',
-        headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(confirmationData),
+        headers: headers,
+        body: formData,
     });
 
     if (!res.ok) {
         const error = await res.json().catch(() => ({}));
-        throw new Error(error?.message || "Failed to confirm fill details.");
+        throw new Error(error?.message || "Failed to confirm fill.");
     }
 
     return res.json();

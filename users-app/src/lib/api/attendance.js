@@ -47,3 +47,24 @@ export async function submitDailyRegister(payload) {
     revalidateTag('attendance');
     return res.json();
 }
+
+export async function uploadAttendanceDoc(logId, file) {
+    const headers = await getAuthHeader();
+    // Remove Content-Type header to let browser set it with boundary for FormData
+    delete headers['Content-Type']; 
+    
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(`${API_BASE_URL}/attendance/${logId}/upload-doc`, {
+        method: 'POST',
+        headers: headers,
+        body: formData,
+    });
+
+    if (!res.ok) {
+        throw new Error("Failed to upload document.");
+    }
+    
+    return res.json();
+}

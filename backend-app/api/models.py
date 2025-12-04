@@ -162,6 +162,7 @@ class DieselRequest(models.Model):
 
     price_per_litre_at_approval = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     total_cost_at_approval = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    proof_of_fill = models.FileField(upload_to='diesel_receipts/', null=True, blank=True)
 
     __original_status = None
     def __init__(self, *args, **kwargs):
@@ -423,7 +424,7 @@ class ProjectDocument(models.Model):
 
 class FinanceRecord(models.Model):
     """Central record for all project-related financial transactions."""
-    CATEGORY_CHOICES = [('diesel', 'Diesel'), ('maintenance', 'Maintenance'), ('supplier', 'Supplier Payment'), ('other', 'Other'),('income', 'Income / Client Payment')]
+    CATEGORY_CHOICES = [('diesel', 'Diesel'), ('maintenance', 'Maintenance'), ('supplier', 'Supplier Payment'), ('other', 'Other'),('income', 'Income / Client Payment'), ('labour', 'Labour / Wages')]
     project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')    
     workflow = models.ForeignKey(Workflow, on_delete=models.SET_NULL, null=True, blank=True, related_name='finance_records')
     vehicle = models.ForeignKey(VehicleEquipmentList, on_delete=models.SET_NULL, null=True, blank=True)
@@ -438,6 +439,30 @@ class FinanceRecord(models.Model):
         project_id_str = self.project.project_name if self.project else "No Project"
         return f"{self.date} - {project_id_str} - {self.get_category_display()} - R{self.amount}"
 
+class PayRun(models.Model):
+    """
+    Represents a finalized payroll cycle (e.g., Weekly or Monthly).
+    """
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='pay_runs')
+    start_date = models.DateField()
+    end_date = models.DateField()
+    
+    # Snapshot of the totals at the moment of locking
+    total_workers = models.IntegerField(default=0)
+    total_payout = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    
+    # Link to the Finance Record (The Cost Ledger)
+    finance_record = models.OneToOneField(FinanceRecord, on_delete=models.SET_NULL, null=True, blank=True)
+    
+    # Audit Trail
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    # File Storage for the Bank CSV
+    payment_file = models.FileField(upload_to='payroll_exports/', null=True, blank=True)
+
+    def __str__(self):
+        return f"PayRun: {self.project.project_name} ({self.start_date} to {self.end_date})"
 
 class Supplier(models.Model):
     """Represents a supplier, vendor, or subcontractor (replaces Creditor)."""
@@ -465,7 +490,7 @@ class PurchaseOrder(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     notes = models.TextField(blank=True)
-
+    delivery_note = models.FileField(upload_to='po_delivery_notes/', null=True, blank=True)
     @property
     def total_amount(self):
         # Ensure items exist before summing
@@ -598,6 +623,9 @@ class MonthlyReport(models.Model):
     grand_total_spending = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
     is_payroll_finalized = models.BooleanField(default=False)
 
+    generated_report = models.FileField(upload_to='monthly_reports/', null=True, blank=True)
+    generated_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         unique_together = ('project', 'report_month_year') # Ensure only one report per project per month
         ordering = ['-report_month_year', 'project__project_name']
@@ -646,6 +674,7 @@ class AttendanceLog(models.Model):
     # Snapshot of cost (in case their rate changes later)
     daily_cost = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
     submitted_at = models.DateTimeField(auto_now=True)
+    supporting_document = models.FileField(upload_to='attendance_docs/', null=True, blank=True)
 
     class Meta:
         unique_together = ('worker', 'date') # Prevent duplicate logs for same person same day
@@ -695,3 +724,16 @@ class SecurityOTP(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.code}"
+    
+class Tender(models.Model):
+    """
+    Public tenders that automatically expire.
+    """
+    title = models.CharField(max_length=255)
+    description = models.TextField()
+    closing_date = models.DateField()
+    document = models.FileField(upload_to='tenders/') # The PDF
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title

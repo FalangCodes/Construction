@@ -12,6 +12,7 @@ export default function Home() {
       <Navbar />
      <div style={{marginTop: "2rem"}}>
       <HomePage/>
+      
      </div>
       <Footer />
     </div>

@@ -134,7 +134,15 @@ export default function MaintainDieselPage() {
             setIsSubmitting(false);
         }
     };
-
+    
+    // Add this helper at the top of your component or outside it
+    const getDocLink = (url) => {
+        if (!url) return null;
+        if (url.startsWith('http')) return url; // S3 link
+        // Local link -> prepend backend URL
+        const API_HOST = process.env.NEXT_PUBLIC_API_BASE_URL?.replace('/api', '') || '';
+        return `${API_HOST}${url}`;
+    };
     if (requestsLoading || priceLoading) return <LoadingScreen icon="bi-fuel-pump" message="Loading Diesel Data..." />;
     if (requestsError) return <div>Error: {requestsError.message}</div>;
 
@@ -199,43 +207,60 @@ export default function MaintainDieselPage() {
             {/* ================= TAB 1: MANAGE REQUESTS ================= */}
             {activeTab === 'requests' && (
                 <div className="fade-in">
-                    {monthOrder.length > 0 ? (
-                        monthOrder.map(month => (
-                            <div key={month} className="mb-5">
-                                <h5 className="text-primary mb-3 border-start border-4 border-primary ps-2">{month}</h5>
-                                <div className="table-responsive shadow-sm rounded-3 border bg-white">
-                                    <table className="table table-hover align-middle mb-0">
-                                        <thead className="table-light">
-                                            <tr>
-                                                <th>Date</th>
-                                                <th>Project</th>
-                                                <th>Vehicle</th>
-                                                <th>Odometer</th>
-                                                <th>Requested (L)</th>
-                                                <th>Actual (L)</th>
-                                                <th>Cost</th>
-                                                <th>Status</th>
-                                                <th>Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {groupedAndFilteredRequests[month].map((request) => {
-                                                const cost = request.current_total_cost || (request.quantity * latestPrice);
-                                                return (
-                                                    <tr key={request.id}>
-                                                        <td>
-                                                            <div className="fw-bold">{new Date(request.date).toLocaleDateString('en-ZA')}</div>
-                                                            <small className="text-muted">{new Date(request.date).toLocaleTimeString('en-ZA', {hour: '2-digit', minute:'2-digit'})}</small>
-                                                        </td>
-                                                        <td>{request.project}</td>
-                                                        <td>{request.vehicle}</td>
-                                                        <td>{request.filled_at_odometer ? request.filled_at_odometer.toLocaleString() + ' km' : '-'}</td>
-                                                        <td>{request.quantity.toFixed(2)}</td>
-                                                        <td className="text-primary fw-bold">
-                                                            {request.actual_quantity ? request.actual_quantity.toFixed(2) : '-'}
-                                                        </td>
-                                                        <td>R {cost.toFixed(2)}</td>
-                                                        <td>
+                    {monthOrder.map(month => (
+                        <div key={month} className="mb-5">
+                            <h2 className="h4 mb-3" style={{ borderLeft: '4px solid rgb(52, 97, 128)', color: "#238affff", paddingLeft: '10px' }}>{month}</h2>
+                            <div className="table-responsive shadow-sm rounded-4 border">
+                                <table className="table table-bordered table-hover align-middle mb-0">
+                                    <thead className="table-secondary">
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Project</th>
+                                            <th>Vehicle</th>
+                                            <th>Slip</th> {/* NEW */}
+                                            <th>Odometer</th> {/* NEW */}
+                                            <th>Req (L)</th>
+                                            <th>Actual (L)</th> {/* NEW */}
+                                            <th>Cost</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {groupedAndFilteredRequests[month].map((request) => {
+                                            const displayCost = (request.status === 'Approved' && request.total_cost_at_approval)
+                                                ? request.total_cost_at_approval
+                                                : request.quantity * latestPrice;
+                                            
+                                            const slipUrl = getDocLink(request.proof_of_fill_url);
+
+                                            return (
+                                                <tr key={request.id}>
+                                                    <td>{new Date(request.date).toLocaleDateString('en-ZA')}</td>
+                                                    <td>{request.project}</td>
+                                                    <td>{request.vehicle}</td>
+                                                    
+                                                    {/* SLIP CELL */}
+                                                    <td className="text-center">
+                                                        {slipUrl ? (
+                                                            <a href={slipUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary border-0">
+                                                                <i className="bi bi-file-earmark-image-fill fs-5"></i>
+                                                            </a>
+                                                        ) : '-'}
+                                                    </td>
+
+                                                    {/* ODOMETER CELL */}
+                                                    <td>{request.filled_at_odometer ? request.filled_at_odometer.toLocaleString() : '-'}</td>
+
+                                                    <td>{request.quantity}</td>
+
+                                                    {/* ACTUAL CELL */}
+                                                    <td className="fw-bold text-primary">
+                                                        {request.actual_quantity ? request.actual_quantity.toFixed(2) : '-'}
+                                                    </td>
+
+                                                    <td>R {displayCost.toFixed(2)}</td>
+                                                    <td>
                                                             <span className={`badge rounded-pill ${
                                                                 request.status === 'Approved' ? 'bg-success' : 
                                                                 request.status === 'Rejected' ? 'bg-danger' : 
@@ -258,17 +283,14 @@ export default function MaintainDieselPage() {
                                                                 <small className="text-muted">Processed</small>
                                                             )}
                                                         </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
                             </div>
-                        ))
-                    ) : (
-                        <div className="text-center py-5 text-muted">No requests found.</div>
-                    )}
+                        </div>
+                    ))}
                 </div>
             )}
 

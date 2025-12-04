@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page { size: A4; margin: 2cm; }
+        body { font-family: 'Helvetica', sans-serif; color: #333; line-height: 1.5; font-size: 12px; }
+        .header { border-bottom: 2px solid #1551a0; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; }
+        .logo { font-size: 24px; font-weight: bold; color: #1551a0; }
+        .meta { text-align: right; font-size: 10px; color: #666; }
+        h1 { font-size: 18px; margin-bottom: 5px; text-transform: uppercase; }
+        h2 { font-size: 14px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #eee; padding-bottom: 5px; color: #1551a0; }
+        
+        .stat-box { background: #f8f9fa; padding: 15px; margin-bottom: 20px; border: 1px solid #ddd; display: flex; justify-content: space-between; }
+        .stat-item { text-align: center; }
+        .stat-val { font-size: 14px; font-weight: bold; display: block; }
+        .stat-lbl { font-size: 10px; color: #666; text-transform: uppercase; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; background: #1551a0; color: white; padding: 8px; font-size: 10px; text-transform: uppercase; }
+        td { padding: 8px; border-bottom: 1px solid #eee; font-size: 11px; }
+        .text-right { text-align: right; }
+        .total-row td { font-weight: bold; background: #eee; border-top: 2px solid #333; }
+        
+        .footer { position: fixed; bottom: 0; left: 0; right: 0; font-size: 9px; text-align: center; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">BBT GROUP</div>
+        <div class="meta">
+            Project: {{ report.project.project_name }}<br>
+            Report Period: {{ report.report_month_year|date:"F Y" }}<br>
+            Generated: {% now "Y-m-d H:i" %}
+        </div>
+    </div>
+
+    <h1>Monthly Executive Report</h1>
+
+    <div class="stat-box">
+        <div class="stat-item">
+            <span class="stat-lbl">Total Spend</span>
+            <span class="stat-val">R {{ report.grand_total_spending }}</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-lbl">Budget Status</span>
+            <span class="stat-val">
+                {% if report.grand_total_spending > report.project.budget %}
+                    <span style="color: #dc3545;">OVER BUDGET</span>
+                {% else %}
+                    <span style="color: #28a745;">Within Budget</span>
+                {% endif %}
+            </span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-lbl">Payroll Status</span>
+            <span class="stat-val">
+                {% if report.is_payroll_finalized %}Finalized{% else %}Pending{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <h2>1. Financial Breakdown</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th class="text-right">Amount</th>
+                <th class="text-right">% of Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Labour & Wages</td>
+                <td class="text-right">R {{ report.total_labour_cost }}</td>
+                <td class="text-right">-</td>
+            </tr>
+            <tr>
+                <td>Diesel Usage</td>
+                <td class="text-right">R {{ report.total_diesel_cost }}</td>
+                <td class="text-right">-</td>
+            </tr>
+            <tr>
+                <td>Maintenance</td>
+                <td class="text-right">R {{ report.total_maintenance_cost }}</td>
+                <td class="text-right">-</td>
+            </tr>
+            <tr>
+                <td>Supplier Payments</td>
+                <td class="text-right">R {{ report.total_supplier_payments }}</td>
+                <td class="text-right">-</td>
+            </tr>
+            <tr>
+                <td>Other Expenses</td>
+                <td class="text-right">R {{ report.total_other_costs }}</td>
+                <td class="text-right">-</td>
+            </tr>
+            <tr class="total-row">
+                <td>GRAND TOTAL</td>
+                <td class="text-right">R {{ report.grand_total_spending }}</td>
+                <td class="text-right">100%</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>2. Operational Metrics</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>Count / Value</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Total Diesel Volume</td><td>{{ report.total_diesel_litres }} Litres</td></tr>
+            <tr><td>Maintenance Requests</td><td>{{ report.total_maintenance_requests }}</td></tr>
+            <tr><td>Safety Incidents (Faults)</td><td>{{ report.total_logged_faults }}</td></tr>
+            <tr><td>Daily Reports Submitted</td><td>{{ report.total_daily_reports }}</td></tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        This document is electronically generated by the BBT Construction Management System.
+        Valid as of {{ report.generated_at|date:"Y-m-d H:i" }}.
+    </div>
+</body>
+</html>

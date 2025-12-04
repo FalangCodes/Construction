@@ -1,5 +1,5 @@
 # backend-app/api/routers/purchase_orders.py
-from ninja import Router
+from ninja import Router, File, UploadedFile
 from typing import List, Optional
 from django.shortcuts import get_object_or_404
 from django.db import transaction # Import transaction
@@ -145,3 +145,23 @@ def delete_purchase_order(request, po_id: int):
 
     po.delete()
     return 204
+
+@purchase_orders_router.post("/{po_id}/confirm-delivery", response={200: PurchaseOrderSchema, 400: MessageSchema})
+def confirm_po_delivery(request, po_id: int, delivery_note: UploadedFile = File(...)):
+    """
+    Site Manager confirms goods received and uploads the Delivery Note.
+    """
+    po = get_object_or_404(PurchaseOrder, id=po_id)
+    
+    if po.status != 'approved':
+        return 400, {"message": "PO must be 'Approved' before you can confirm delivery."}
+
+    # Save the file
+    po.delivery_note = delivery_note
+    
+    # Mark as completed (Ready for Invoicing)
+    po.status = 'completed'
+    po.save()
+    
+    # We need to refetch to ensure the schema resolves the new URL correctly
+    return 200, PurchaseOrder.objects.get(id=po.id)

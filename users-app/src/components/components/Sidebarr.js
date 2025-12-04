@@ -45,12 +45,13 @@ export default function Sidebarr() {
     const siteManagerLinks = [
         { href: "/dashboard", icon: "bi-pie-chart-fill", text: "Dashboard" },
         { href: "/dashboard/projects", icon: "bi-folder2-open", text: "My Project" },
+        { href: "/dashboard/attendance", icon: "bi-people-fill", text: "Attendance" },
         { href: "/dashboard/diesel-request", icon: "bi-fuel-pump-diesel-fill", text: "Diesel Request" },
         { href: "/dashboard/log-faults", icon: "bi-exclamation-triangle-fill", text: "Log Faults" },
         { href: "/dashboard/maintenance-request", icon: "bi-tools", text: "Maintenance Requests" },
+        { href: "/dashboard/purchase-orders", icon: "bi-cart-fill", text: "Purchase Orders" },
         { href: "/dashboard/my-requests", icon: "bi-card-list", text: "My Requests" },
         { href: "/dashboard/daily-reports", icon: "bi-clipboard-data", text: "Daily Site Reports" },
-        { href: "/dashboard/attendance", icon: "bi-people-fill", text: "Attendance" },
     ];
     
     // --- REMOVED 'administratorLinks' and 'adminSubLinks' ---

@@ -13,9 +13,10 @@ async function getAuthHeader() {
 
 // Fetch all suppliers
 export async function fetchSuppliers() {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/suppliers`, {
         cache: "no-store", // Or use tags for revalidation
-        headers: getAuthHeader(),
+        headers: headers,
         next: { tags: ['suppliers'] } // Add tag
     });
     if (!res.ok) {
@@ -26,10 +27,11 @@ export async function fetchSuppliers() {
 
 // Create a new supplier
 export async function createSupplier(supplierData) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/suppliers`, {
         method: 'POST',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(supplierData),
@@ -45,10 +47,11 @@ export async function createSupplier(supplierData) {
 
 // Update an existing supplier
 export async function updateSupplier(supplierId, supplierData) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/suppliers/${supplierId}`, {
         method: 'PUT',
         headers: {
-            ...getAuthHeader(),
+            ...headers,
             'Content-Type': 'application/json',
         },
         body: JSON.stringify(supplierData),
@@ -63,9 +66,10 @@ export async function updateSupplier(supplierId, supplierData) {
 
 // Delete a supplier
 export async function deleteSupplier(supplierId) {
+    const headers = await getAuthHeader();
     const res = await fetch(`${API_BASE_URL}/suppliers/${supplierId}`, {
         method: 'DELETE',
-        headers: getAuthHeader(),
+        headers: headers,
     });
     if (!res.ok) {
          if (res.status === 204) { // Handle successful empty response
