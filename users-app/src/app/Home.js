@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import './Home.css';
 import { useState } from 'react';
 import { submitContactForm } from '../lib/api/contact'; 
-import TenderAlerts from '@/components/components/TenderAlerts';
+import TenderAlerts from '@/components/components/tenders/TenderAlerts';
 
 export default function Home() {
   const [formState, setFormState] = useState({

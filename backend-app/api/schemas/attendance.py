@@ -4,30 +4,48 @@ from typing import List, Optional
 from datetime import date, datetime
 from decimal import Decimal
 
-# --- WORKER SCHEMAS ---
+# --- EMPLOYEE SCHEMAS (Was Worker) ---
 
-class WorkerSchema(Schema):
+class EmployeeSchema(Schema):
     id: int
     first_name: str
     last_name: str
     id_number: Optional[str] = None
-    daily_rate: float
-    # We don't strictly need to send hourly_rate to frontend, but it helps for transparency
-    hourly_rate: Optional[float] = None 
+    employee_number: str
+    job_title: str
+    pay_type: str
+    base_rate: float
     is_active: bool
+    
+    # We add a computed field so the frontend knows the "Effective" rate
+    hourly_cost: Optional[float] = None
 
-class WorkerCreateSchema(Schema):
+    @staticmethod
+    def resolve_hourly_cost(obj):
+        return float(obj.hourly_cost_to_company)
+
+class EmployeeCreateSchema(Schema):
     first_name: str
     last_name: str
     id_number: Optional[str] = None
-    daily_rate: Decimal
+    job_title: str = 'laborer'
+    pay_type: str = 'hourly'
+    base_rate: Decimal
+    project_id: Optional[str] = None # Project Name
+
+class EmployeeUpdateSchema(Schema):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    id_number: Optional[str] = None
+    base_rate: Optional[float] = None
+    is_active: Optional[bool] = None
     project_id: Optional[str] = None 
 
 # --- ATTENDANCE SCHEMAS ---
 
 class AttendanceLogSchema(Schema):
     id: Optional[int] = None
-    worker_id: int
+    worker_id: int  # This now refers to Employee.id
     worker_name: str
     status: str
     normal_hours: Decimal 
@@ -37,28 +55,28 @@ class AttendanceLogSchema(Schema):
     supporting_document_url: Optional[str] = None
 
     @staticmethod
-    def resolve_supporting_document_url(obj):
-        # Handle both dicts (if manual) and model instances
-        if hasattr(obj, 'supporting_document') and obj.supporting_document:
-            return obj.supporting_document.url
-        return None
+    def resolve_worker_id(obj):
+        # Handle both dict (template) and model
+        if isinstance(obj, dict): return obj.get('worker_id')
+        return obj.worker.id
 
     @staticmethod
     def resolve_worker_name(obj):
-        # Case A: It's a Dictionary (The "Template" from the Router)
-        # Ninja wraps dicts in a helper, so we check for the attribute first
-        if hasattr(obj, 'worker_name'):
-            return obj.worker_name
-        
-        # If it's a raw dict, check the key
-        if isinstance(obj, dict) and 'worker_name' in obj:
-            return obj['worker_name']
+        # Case A: Dictionary (Template)
+        if isinstance(obj, dict):
+            return obj.get('worker_name', 'Unknown')
 
-        # Case B: It's a Django Model (A saved AttendanceLog from the DB)
+        # Case B: Django Model (Employee relation)
         if hasattr(obj, 'worker'):
             return f"{obj.worker.first_name} {obj.worker.last_name}"
             
-        return "Unknown Worker"
+        return "Unknown Staff"
+
+    @staticmethod
+    def resolve_supporting_document_url(obj):
+        if hasattr(obj, 'supporting_document') and obj.supporting_document:
+            return obj.supporting_document.url
+        return None
 
 class AttendanceLogInput(Schema):
     worker_id: int
@@ -67,37 +85,35 @@ class AttendanceLogInput(Schema):
     overtime_hours: float
 
 class BulkAttendanceSubmitSchema(Schema):
-    project_id: str # Using project_name
+    project_id: str
     date: date
     logs: List[AttendanceLogInput]
 
-class WorkerUpdateSchema(Schema):
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    id_number: Optional[str] = None
-    daily_rate: Optional[float] = None
-    is_active: Optional[bool] = None
-    project_id: Optional[str] = None # Use project_name to reassign
+# --- PAYROLL / REPORTING SCHEMAS ---
 
-# --- NEW: For the Monthly Report Grid ---
 class MonthlyAttendanceSummarySchema(Schema):
     worker_id: int
     worker_name: str
-    daily_rate: float
+    daily_rate: float # We keep this name for frontend compatibility, but it maps to base_rate
     total_days: int
     total_normal_hours: float
     total_overtime_hours: float
     total_pay_due: float
-    logs: List[AttendanceLogSchema] # Nested list of every day's log
+    logs: List[AttendanceLogSchema]
 
-# Input for creating a Pay Run
+    @staticmethod
+    def resolve_daily_rate(obj):
+        # If it's a dict
+        if isinstance(obj, dict): return obj.get('daily_rate', 0.0)
+        # If it's an object/wrapper
+        return float(obj.base_rate) if hasattr(obj, 'base_rate') else 0.0
+
 class PayRunCreateSchema(Schema):
     project_name: str
     start_date: date
     end_date: date
-    otp_code: str # Security requirement
+    otp_code: str
 
-# Output for the Pay Run History List
 class PayRunOutSchema(Schema):
     id: int
     project_name: str

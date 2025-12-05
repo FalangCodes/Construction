@@ -22,6 +22,7 @@ from .routers.attendance import attendance_router
 from .routers.security import security_router
 from .routers.clients import clients_router
 from .routers.tenders import public_tenders_router, admin_tenders_router
+from .routers.users import users_router
 
 
 api = NinjaExtraAPI()
@@ -51,3 +52,4 @@ api.add_router("/security", security_router)
 api.add_router("/clients", clients_router)
 api.add_router("/public/tenders", public_tenders_router)
 api.add_router("/tenders", admin_tenders_router)
+api.add_router("/users", users_router)

@@ -1,7 +1,7 @@
 from ninja import Router
 from typing import List
 from ..security import GlobalAuth
-from ..models import DailyReport, Project, SiteManager, Workflow
+from ..models import DailyReport, Project, Employee, Workflow
 from ..schemas.daily_reports import ManagerReportGroupSchema, DailyReportDetailSchema, DailyReportCreateSchema
 from django.shortcuts import get_object_or_404  
 from django.contrib.auth.models import User
@@ -12,13 +12,13 @@ daily_reports_router = Router(tags=["Daily Reports"], auth=GlobalAuth())
 @daily_reports_router.post("/")
 def create_daily_report(request, payload: DailyReportCreateSchema):
     try:
-        manager = get_object_or_404(SiteManager, user=request.user)
-        if not manager.project:
+        manager = get_object_or_404(Employee, user=request.user)
+        if not manager.assigned_project:
             return 400, {"success": False, "error": "You are not assigned to a project."}
 
         workflow = get_object_or_404(Workflow, id=payload.workflow_id)
 
-        if workflow.project != manager.project:
+        if workflow.project != manager.assigned_project:
             return 400, {"success": False, "error": "Selected workflow does not belong to your project."}
 
         # Create the daily report instance
@@ -41,7 +41,7 @@ def create_daily_report(request, payload: DailyReportCreateSchema):
         # --- END OF NEW LOGIC ---
 
         return {"success": True}
-    except SiteManager.DoesNotExist:
+    except Employee.DoesNotExist:
         return 404, {"success": False, "error": "Site manager profile not found."}
     except Workflow.DoesNotExist:
         return 404, {"success": False, "error": "Workflow not found."}
@@ -53,17 +53,17 @@ def create_daily_report(request, payload: DailyReportCreateSchema):
 def get_reports_grouped_by_manager(request):
     try:
         # Check if the user is a SiteManager
-        site_manager = SiteManager.objects.get(user=request.user)
-        if site_manager.project:
+        employee = Employee.objects.get(user=request.user)
+        if employee.assigned_project:
             # If so, only fetch reports for their assigned project
-            reports_qs = DailyReport.objects.filter(project=site_manager.project).select_related(
+            reports_qs = DailyReport.objects.filter(project=employee.assigned_project).select_related(
                 "manager__user", "project", "workflow"
             ).order_by("manager__user__username")
         else:
             # No project, so no reports
             reports_qs = DailyReport.objects.none()
             
-    except SiteManager.DoesNotExist:
+    except Employee.DoesNotExist:
         # If the user is not a SiteManager (e.g., an admin), fetch all reports
         reports_qs = DailyReport.objects.select_related(
             "manager__user", "project", "workflow"
@@ -76,11 +76,11 @@ def get_reports_grouped_by_manager(request):
     for user, reports_iterator in grouped_reports:
         reports_list = list(reports_iterator)
         
-        # This try-except handles cases where a user might exist but not have a SiteManager profile
+        # This try-except handles cases where a user might exist but not have an Employee profile
         try:
-            manager_profile = SiteManager.objects.get(user=user)
-            manager_name = f"{manager_profile.manager_name} {manager_profile.manager_surname}"
-        except SiteManager.DoesNotExist:
+            manager_profile = Employee.objects.get(user=user)
+            manager_name = f"{manager_profile.first_name} {manager_profile.last_name}"
+        except Employee.DoesNotExist:
             manager_name = user.username # Fallback to username
 
         manager_group = ManagerReportGroupSchema(

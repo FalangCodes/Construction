@@ -1,4 +1,4 @@
-import Navbar from "../../components/components/Navbar";
+import Navbar from "../../components/components/navbar/Navbar";
 import './Gallery.css';
 
 export default function Gallery() {

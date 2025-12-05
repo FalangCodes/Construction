@@ -20,7 +20,7 @@ class LoginSchema(Schema):
     password: str
 
 class ProfileSchema(Schema):
-    manager_id: str
+    manager_id: int
     manager_name: str
     manager_surname: str
     contact_number: Optional[str] = None

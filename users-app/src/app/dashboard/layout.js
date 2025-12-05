@@ -1,6 +1,6 @@
 'use client'; // Required for hooks and context
-import Navbar from "../../components/components/Navbar";
-import Sidebar from "../../components/components/Sidebarr";
+import Navbar from "../../components/components/navbar/Navbar";
+import Sidebar from "../../components/components/sidebar/Sidebarr";
 import styles from "./Layout.module.css";
 import { AuthProvider } from "../../context/AuthContext"; // 1. Import AuthProvider
 import SessionTimeout from "../../components/components/SessionTimeout";

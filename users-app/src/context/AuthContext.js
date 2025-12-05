@@ -1,68 +1,52 @@
 'use client';
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import useSWR from 'swr';
-
-// Helper function to read a cookie from the browser
-function getCookie(name) {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop().split(';').shift();
-}
-
-// This fetcher function reads the token and sends it as a Bearer token
-const fetcher = async (url) => {
-    const token = getCookie('access');
-
-    if (!token) {
-        throw new Error('Authentication token not found.');
-    }
-
-    const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-    };
-
-    // 4. Make the API request with the correct headers.
-    const res = await fetch(url, { headers });
-
-    if (!res.ok) {
-        const error = new Error('An error occurred while fetching user data.');
-        try {
-            error.info = await res.json();
-        } catch (e) {
-            error.info = { message: 'Failed to parse error response.' };
-        }
-        error.status = res.status;
-        throw error;
-    }
-
-    return res.json();
-};
+import { fetchProfile } from '@/lib/api/profile';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
-    const url = `${API_BASE_URL}/profile/me`;
+    const { data: profile, error, isLoading, mutate } = useSWR('profile', fetchProfile, {
+        revalidateOnFocus: false,
+        shouldRetryOnError: false,
+    });
 
-    const { data: user, error, isLoading } = useSWR(
-        url,
-        fetcher,
-        {
-            revalidateOnFocus: false,
-            shouldRetryOnError: false,
-        }
-    );
+    // We transform the raw API data into a clean User object for the app to use
+    const user = profile ? {
+        id: profile.id,
+        // Combine names for display
+        name: `${profile.first_name} ${profile.last_name}`.trim(),
+        employee_number: profile.employee_number,
+        
+        // Normalize Role (job_title)
+        role: profile.job_title, // e.g. 'site_manager', 'admin'
+        
+        // Project Info (handle nulls safely)
+        project: profile.assigned_project ? profile.assigned_project.project_name : null,
+        projectId: profile.assigned_project ? profile.assigned_project.id : null,
+        
+        // Helpers
+        isSiteManager: profile.job_title === 'site_manager',
+        isAdmin: profile.job_title === 'admin' || profile.job_title === 'director',
+    } : null;
 
-    useEffect(() => {
-        console.log("AuthContext State:", { user, isLoading, error: error?.message });
-    }, [user, isLoading, error]);
+    // Login/Logout helpers (if you need them here, or keep them separate)
+    const login = () => mutate(); // Refresh profile
+    const logout = async () => {
+        // Call your logout API here if needed
+        mutate(null, false); // Clear local data
+    };
 
     return (
-        <AuthContext.Provider value={{ user, isLoading, error }}>
+        <AuthContext.Provider value={{ 
+            user, 
+            profile, // Raw data if needed
+            isLoading, 
+            error,
+            isAuthenticated: !!user,
+            login,
+            logout
+        }}>
             {children}
         </AuthContext.Provider>
     );

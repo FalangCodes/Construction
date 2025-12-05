@@ -1,107 +1,48 @@
 'use client';
-import React, { useState, useMemo } from 'react'; // --- NEW: Imported useMemo
+import React, { useState, useMemo } from 'react';
 import useSWR, { mutate } from 'swr';
 import { fetchSiteManagers, createSiteManager, deleteSiteManager } from '@/lib/api/accounts';
 import { fetchProjects } from '@/lib/api/projects';
-import "../admin.css"
-import styles from "../../projects/Projects.module.css";
+import LoadingScreen from '@/components/components/LoadingScreen';
+import "../admin.css";
 
 export default function MaintainAccountsPage() {
-    // State for modals and forms
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
+    
+    // Updated Form State
     const [newUser, setNewUser] = useState({
         username: '',
-        manager_name: '',
-        manager_surname: '',
-        manager_email: '',
+        first_name: '',
+        last_name: '',
+        email: '',
         password: '',
-        manager_id: '',
+        confirmPassword: '',
+        employee_number: '',
+        job_title: 'site_manager', // Default
         project_name: ''
     });
+    
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [feedback, setFeedback] = useState('');
-    const [searchQuery, setSearchQuery] = useState(""); // This already exists
+    const [searchQuery, setSearchQuery] = useState("");
 
-    // SWR data fetching hooks
-    const { data: siteManagers, error: usersError, isLoading: usersLoading } = useSWR('siteManagers', fetchSiteManagers);
+    const { data: users, error, isLoading } = useSWR('systemUsers', fetchSiteManagers);
     const { data: projects } = useSWR('projects', fetchProjects);
 
-    // --- NEW: Memoized filtering logic ---
-    // This filters the managers based on the search query.
-    const filteredManagers = useMemo(() => {
-        if (!siteManagers) return [];
-        return siteManagers.filter(user => {
-            const fullName = `${user.manager_name} ${user.manager_surname}`.toLowerCase();
-            const email = user.manager_email.toLowerCase();
-            const project = (user.project || '').toLowerCase(); // Handle null project
-            const searchTerm = searchQuery.toLowerCase();
-
-            return fullName.includes(searchTerm) || email.includes(searchTerm) || project.includes(searchTerm);
+    const filteredUsers = useMemo(() => {
+        if (!users) return [];
+        return users.filter(user => {
+            const search = searchQuery.toLowerCase();
+            return (
+                user.first_name.toLowerCase().includes(search) ||
+                user.last_name.toLowerCase().includes(search) ||
+                user.email.toLowerCase().includes(search) ||
+                (user.project_name || '').toLowerCase().includes(search)
+            );
         });
-    }, [siteManagers, searchQuery]);
-
-
-    if (usersLoading) {
-        return (
-            <div className="d-flex flex-column align-items-center justify-content-center" style={{ height: "80vh" }}>
-                <div className="spinner-border text-primary mb-3" role="status" style={{ width: "4rem", height: "4rem" }}>
-                    <span className="visually-hidden">Loading...</span>
-                </div>
-                <i className="bi bi-person-gear text-primary" style={{ fontSize: "2rem" }}></i>
-                <p className="mt-2 fw-bold">Loading Accounts...</p>
-            </div>
-        );
-    }
-
-    if (usersError) return <div>Error loading users: {usersError.message}</div>;
-
-    // --- Event Handlers (no changes needed in these) ---
-
-    const handleDeleteClick = (user) => {
-        setSelectedUser(user);
-        setFeedback('');
-        setShowDeleteModal(true);
-    };
-
-    const confirmDelete = async () => {
-        if (!selectedUser) return;
-        setIsSubmitting(true);
-        try {
-            await deleteSiteManager(selectedUser.id);
-            setFeedback('Account deleted successfully!');
-            mutate('siteManagers');
-            setTimeout(() => {
-                setShowDeleteModal(false);
-                setFeedback('');
-            }, 2000);
-        } catch (error) {
-            setFeedback(`Error: ${error.message}`);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleCreateClick = () => {
-        setNewUser({
-            username: '',
-            manager_name: '',
-            manager_surname: '',
-            manager_email: '',
-            password: '',
-            confirmPassword: '',
-            manager_id: '',
-            project_name: ''
-        });
-        setFeedback('');
-        setShowCreateModal(true);
-    };
-
-    const handleCreateChange = (e) => {
-        const { name, value } = e.target;
-        setNewUser((prev) => ({ ...prev, [name]: value }));
-    };
+    }, [users, searchQuery]);
 
     const handleCreateSubmit = async (e) => {
         e.preventDefault();
@@ -110,75 +51,104 @@ export default function MaintainAccountsPage() {
             return;
         }
         setIsSubmitting(true);
-        setFeedback('');
         try {
-            const { confirmPassword, ...accountData } = newUser;
-            if (accountData.project_name === '') {
-                accountData.project_name = null;
-            }
-            await createSiteManager(accountData);
+            await createSiteManager({
+                username: newUser.username,
+                email: newUser.email,
+                password: newUser.password,
+                first_name: newUser.first_name,
+                last_name: newUser.last_name,
+                employee_number: newUser.employee_number,
+                job_title: newUser.job_title,
+                project_name: newUser.job_title === 'admin' ? null : newUser.project_name
+            });
             setFeedback('Account created successfully!');
-            mutate('siteManagers');
-            setTimeout(() => {
-                setShowCreateModal(false);
-                setFeedback('');
-            }, 2000);
+            mutate('systemUsers');
+            setTimeout(() => { setShowCreateModal(false); setFeedback(''); }, 1500);
         } catch (error) {
             setFeedback(`Error: ${error.message}`);
         } finally {
             setIsSubmitting(false);
         }
     };
-    
-    // handleSearch is no longer needed as filtering is real-time
+
+    const handleDeleteClick = (user) => {
+        setSelectedUser(user);
+        setShowDeleteModal(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!selectedUser) return;
+        setIsSubmitting(true);
+        try {
+            await deleteSiteManager(selectedUser.id);
+            mutate('systemUsers');
+            setShowDeleteModal(false);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    if (isLoading) return <LoadingScreen message="Loading Accounts..." />;
 
     return (
-        <div className="container-fluid py-5">
-            <div className="mb-2">
-                <h1 className='fw-bold' style={{ borderBottom: '2px solid #dee2e6', paddingBottom: '10px', marginTop: "10px" }}>
-                    Maintain Accounts
-                </h1>
-                <div className="row align-items-center my-3">
-                    <div className="col d-flex justify-content-start">
-                        <button className="btn btn-primary CreateAccount-btn" onClick={handleCreateClick}>
-                            <i className="bi bi-plus-circle me-1"></i> Create Account
-                        </button>
-                    </div>
-                    {/* --- MODIFIED: Search Input --- */}
-                    <div className={`${styles.searchContainer} col-auto d-flex`}>
-                        <input
-                            type="text"
-                            placeholder="Search..." // Updated placeholder
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)} // onChange now filters in real-time
-                            className={styles.searchInput}
-                        />
-                    </div>
-                </div>
+        <div className="container-fluid mt-5">
+             <h1 className="fw-bold mb-4" style={{ borderBottom: "2px solid #dee2e6", paddingBottom: "10px", marginTop: "70px" }}>
+                System Accounts
+            </h1>
+
+            <div className="d-flex justify-content-between mb-3">
+                <button className="btn btn-primary shadow-sm" onClick={() => { setFeedback(''); setShowCreateModal(true); }}>
+                    <i className="bi bi-person-plus-fill me-2"></i> Add New User
+                </button>
+                <input
+                    type="text"
+                    className="form-control w-25"
+                    placeholder="Search users..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
             </div>
-            <div className="table-responsive shadow-sm rounded-4">
-                <table className="table table-bordered align-middle mb-0">
-                    <thead className="table-secondary text-center">
+
+            <div className="table-responsive shadow-sm rounded-3 border bg-white">
+                <table className="table table-hover align-middle mb-0">
+                    <thead className="table-light">
                         <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Employee ID</th>
+                            <th>Employee</th>
+                            <th>Role</th>
+                            <th>Username / Email</th>
                             <th>Assigned Project</th>
-                            <th>Actions</th>
+                            <th className="text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody className="text-center">
-                        {/* --- MODIFIED: Map over the new filtered list --- */}
-                        {filteredManagers.map((user) => (
+                    <tbody>
+                        {filteredUsers.map((user) => (
                             <tr key={user.id}>
-                                <td>{user.manager_name} {user.manager_surname}</td>
-                                <td>{user.manager_email}</td>
-                                <td>{user.manager_id}</td>
-                                <td>{user.project || 'Unassigned'}</td>
+                                <td className="fw-bold">
+                                    {user.first_name} {user.last_name}
+                                    <div className="small text-muted">{user.employee_number}</div>
+                                </td>
                                 <td>
-                                    <button className="btn btn-sm btn-danger" onClick={() => handleDeleteClick(user)}>
-                                        <i className="bi bi-x-circle" style={{ fontSize: '1rem', marginRight: "5px" }}></i>
-                                        Delete
+                                    <span className={`badge ${user.job_title === 'admin' ? 'bg-danger' : 'bg-primary'}`}>
+                                        {user.job_title.replace('_', ' ').toUpperCase()}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div>{user.username}</div>
+                                    <div className="small text-muted">{user.email}</div>
+                                </td>
+                                <td>
+                                    {user.project_name ? (
+                                        <span className="text-success fw-bold">{user.project_name}</span>
+                                    ) : (
+                                        <span className="text-muted small fst-italic">Unassigned</span>
+                                    )}
+                                </td>
+                                <td className="text-center">
+                                    <button className="btn btn-sm btn-outline-danger" onClick={() => handleDeleteClick(user)}>
+                                        <i className="bi bi-trash"></i>
                                     </button>
                                 </td>
                             </tr>
@@ -187,93 +157,133 @@ export default function MaintainAccountsPage() {
                 </table>
             </div>
 
-            {/* --- Modals (No changes needed here) --- */}
-            {showDeleteModal && (
-                <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-                    <div className="modal-dialog modal-dialog-centered">
+            {/* CREATE MODAL */}
+            {showCreateModal && (
+                <div className="modal show d-block" style={{backgroundColor: 'rgba(0,0,0,0.5)'}}>
+                    <div className="modal-dialog modal-lg modal-dialog-centered">
                         <div className="modal-content">
-                            <div className="modal-header">
-                                <h5 className="modal-title">Confirm Deletion</h5>
-                                <button type="button" className="btn-close" onClick={() => setShowDeleteModal(false)}></button>
+                            <div className="modal-header bg-primary text-white">
+                                <h5 className="modal-title">Create System User</h5>
+                                <button className="btn-close btn-close-white" onClick={() => setShowCreateModal(false)}></button>
                             </div>
                             <div className="modal-body">
-                                {feedback ? (
-                                    <div className="alert alert-info">{feedback}</div>
-                                ) : (
-                                    <p>Are you sure you want to delete the account for {selectedUser?.manager_name}?</p>
-                                )}
-                            </div>
-                            <div className="modal-footer">
-                                <button type="button" className="btn btn-secondary" onClick={() => setShowDeleteModal(false)}>Cancel</button>
-                                <button type="button" className="btn btn-danger" onClick={confirmDelete} disabled={isSubmitting}>
-                                    {isSubmitting ? 'Deleting...' : 'Confirm Delete'}
-                                </button>
+                                {feedback && <div className={`alert ${feedback.includes('Error') ? 'alert-danger' : 'alert-success'}`}>{feedback}</div>}
+                                <form onSubmit={handleCreateSubmit}>
+                                    <div className="row g-3">
+                                        {/* Role Selection */}
+                                        <div className="col-12">
+                                            <label className="form-label fw-bold">Role / Access Level</label>
+                                            <select 
+                                                className="form-select" 
+                                                value={newUser.job_title}
+                                                onChange={e => setNewUser({...newUser, job_title: e.target.value})}
+                                            >
+                                                <option value="site_manager">Site Manager</option>
+                                                <option value="admin">Administrator (Full Access)</option>
+                                            </select>
+                                        </div>
+
+                                        {/* Personal Info */}
+                                        <div className="col-md-6">
+                                            <label className="form-label">First Name</label>
+                                            <input className="form-control" required 
+                                                value={newUser.first_name} 
+                                                onChange={e => setNewUser({...newUser, first_name: e.target.value})} 
+                                            />
+                                        </div>
+                                        <div className="col-md-6">
+                                            <label className="form-label">Last Name</label>
+                                            <input className="form-control" required 
+                                                value={newUser.last_name} 
+                                                onChange={e => setNewUser({...newUser, last_name: e.target.value})} 
+                                            />
+                                        </div>
+                                        
+                                        {/* Login Info */}
+                                        <div className="col-md-6">
+                                            <label className="form-label">Username</label>
+                                            <input className="form-control" required 
+                                                value={newUser.username} 
+                                                onChange={e => setNewUser({...newUser, username: e.target.value})} 
+                                            />
+                                        </div>
+                                        <div className="col-md-6">
+                                            <label className="form-label">Email</label>
+                                            <input type="email" className="form-control" required 
+                                                value={newUser.email} 
+                                                onChange={e => setNewUser({...newUser, email: e.target.value})} 
+                                            />
+                                        </div>
+
+                                        <div className="col-md-6">
+                                            <label className="form-label">Password</label>
+                                            <input type="password" class="form-control" required 
+                                                value={newUser.password} 
+                                                onChange={e => setNewUser({...newUser, password: e.target.value})} 
+                                            />
+                                        </div>
+                                        <div className="col-md-6">
+                                            <label className="form-label">Confirm Password</label>
+                                            <input type="password" class="form-control" required 
+                                                value={newUser.confirmPassword} 
+                                                onChange={e => setNewUser({...newUser, confirmPassword: e.target.value})} 
+                                            />
+                                        </div>
+
+                                        {/* Employee Details */}
+                                        <div className="col-md-6">
+                                            <label className="form-label">Employee ID</label>
+                                            <input className="form-control" required placeholder="EMP-001"
+                                                value={newUser.employee_number} 
+                                                onChange={e => setNewUser({...newUser, employee_number: e.target.value})} 
+                                            />
+                                        </div>
+
+                                        {/* Project (Only for Site Managers) */}
+                                        <div className="col-md-6">
+                                            <label className="form-label">Assign Project</label>
+                                            <select 
+                                                className="form-select"
+                                                value={newUser.project_name}
+                                                onChange={e => setNewUser({...newUser, project_name: e.target.value})}
+                                                disabled={newUser.job_title === 'admin'}
+                                            >
+                                                <option value="">-- Unassigned --</option>
+                                                {projects?.map(p => <option key={p.project_name} value={p.project_name}>{p.project_name}</option>)}
+                                            </select>
+                                            {newUser.job_title === 'admin' && <div className="form-text">Admins have global access.</div>}
+                                        </div>
+
+                                        <div className="col-12 mt-4">
+                                            <button type="submit" className="btn btn-primary w-100" disabled={isSubmitting}>
+                                                {isSubmitting ? 'Creating...' : 'Create Account'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     </div>
                 </div>
             )}
-
-            {showCreateModal && (
-                <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-                    <div className="modal-dialog modal-dialog-centered modal-lg">
+            
+            {/* DELETE MODAL (Simplified for brevity, logic is in handleConfirm) */}
+            {showDeleteModal && (
+                <div className="modal show d-block" style={{backgroundColor: 'rgba(0,0,0,0.5)'}}>
+                    <div className="modal-dialog modal-dialog-centered">
                         <div className="modal-content">
-                            <form onSubmit={handleCreateSubmit}>
-                                <div className="modal-header bg-primary text-white"> {/* --- ADDED: bg-primary and text-white for better styling --- */}
-                                    <h5 className="modal-title">Create New Account</h5>
-                                    <button type="button" className="btn-close btn-close-white" onClick={() => setShowCreateModal(false)}></button>
-                                </div>
-                                <div className="modal-body">
-                                    {feedback && <div className="alert alert-info">{feedback}</div>}
-                                    <div className="row">
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Username</label>
-                                            <input type="text" className="form-control" name="username" value={newUser.username} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Email</label>
-                                            <input type="email" className="form-control" name="manager_email" value={newUser.manager_email} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">First Name</label>
-                                            <input type="text" className="form-control" name="manager_name" value={newUser.manager_name} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Last Name</label>
-                                            <input type="text" className="form-control" name="manager_surname" value={newUser.manager_surname} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Password</label>
-                                            <input type="password" name="password" className="form-control" value={newUser.password} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Confirm Password</label>
-                                            <input type="password" name="confirmPassword" className="form-control" value={newUser.confirmPassword} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Employee ID</label>
-                                            <input type="text" className="form-control" name="manager_id" value={newUser.manager_id} onChange={handleCreateChange} required />
-                                        </div>
-                                        <div className="col-md-6 mb-3">
-                                            <label className="form-label">Assign Project (Optional)</label>
-                                            <select className="form-select" name="project_name" value={newUser.project_name} onChange={handleCreateChange}>
-                                                <option value="">-- Unassigned --</option>
-                                                {projects?.map(p => (
-                                                    <option key={p.project_id} value={p.project_name}>
-                                                        {p.project_name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="modal-footer">
-                                    <button type="button" className="btn btn-secondary" onClick={() => setShowCreateModal(false)}>Cancel</button>
-                                    <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-                                        {isSubmitting ? 'Creating...' : 'Create Account'}
-                                    </button>
-                                </div>
-                            </form>
+                            <div className="modal-header bg-danger text-white">
+                                <h5 className="modal-title">Confirm Deletion</h5>
+                                <button className="btn-close btn-close-white" onClick={() => setShowDeleteModal(false)}></button>
+                            </div>
+                            <div className="modal-body">
+                                Are you sure you want to delete <strong>{selectedUser?.first_name}</strong>? 
+                                This will remove their login access and employee profile.
+                            </div>
+                            <div className="modal-footer">
+                                <button className="btn btn-secondary" onClick={() => setShowDeleteModal(false)}>Cancel</button>
+                                <button className="btn btn-danger" onClick={confirmDelete} disabled={isSubmitting}>Delete</button>
+                            </div>
                         </div>
                     </div>
                 </div>

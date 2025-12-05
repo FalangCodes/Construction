@@ -1,8 +1,8 @@
 // 'use client';
 import styles from "./page.module.css";
 import HomePage from "./Home";
-import Navbar from "../components/components/Navbar";
-import Footer from "../components/components/Footer";
+import Navbar from "../components/components/navbar/Navbar";
+import Footer from "../components/components/footer/Footer";
 
 
 export default function Home() {

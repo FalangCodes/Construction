@@ -70,20 +70,3 @@ export async function deleteFault(faultId) {
   return;
 }
 
-export async function createFaultLog(faultData) {
-  const res = await fetch(`${API_BASE_URL}/faults/`, {
-    method: 'POST',
-    headers: {
-      ...getAuthHeader(),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(faultData),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Failed to create fault log.');
-  }
-
-  return res.json();
-}

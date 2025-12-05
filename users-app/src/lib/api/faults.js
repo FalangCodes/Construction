@@ -1,5 +1,3 @@
-// src/lib/api/faults.js
-
 "use server";
 import { cookies } from 'next/headers';
 

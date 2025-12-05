@@ -24,32 +24,7 @@ export async function fetchDieselRequests() {
 
   return res.json();
 }
-
-export async function createDieselRequest(requestData) {
-  const res = await fetch(`${API_BASE_URL}/diesel-requests/`, {
-    method: 'POST',
-    headers: {
-      ...getAuthHeader(),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(requestData),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json();
-    let errorMessage = 'The request could not be processed.'; // Default message
-    if (errorData.detail) {
-      if (Array.isArray(errorData.detail)) {
-        errorMessage = errorData.detail.map(err => `${err.loc.join('.')}: ${err.msg}`).join('; ');
-      } else {
-        errorMessage = errorData.detail;
-      }
-    }
-    throw new Error(errorMessage);
-  }
-
-  return res.json();
-}
+ 
 
 export async function approveDieselRequest(requestId) {
   const headers = await getAuthHeader();

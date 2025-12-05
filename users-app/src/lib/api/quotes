@@ -3,21 +3,6 @@ import { cookies } from 'next/headers';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-async function getAuthHeader() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('authToken')?.value;
-  const headers = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-}
-
-/**
- * Fetches all quote submissions for the admin dashboard.
- */
 export async function submitQuote(formData) {
     const res = await fetch(`${API_BASE_URL}/quotes/`, {
         method: 'POST',

@@ -9,25 +9,6 @@ async function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function createMaintenanceRequest(requestData) {
-  const headers = await getAuthHeader();
-  const res = await fetch(`${API_BASE_URL}/maintenance/`, {
-    method: 'POST',
-    headers: {
-      ...headers,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(requestData),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Failed to create maintenance request.');
-  }
-
-  return res.json();
-}
-
 export async function fetchMaintenanceLogs() {
   const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/maintenance/`, { 

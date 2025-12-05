@@ -10,32 +10,6 @@ async function getAuthHeader() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function fetchProjects() {
-  const headers = await getAuthHeader();
-  const res = await fetch(`${API_BASE_URL}/projects/`, { 
-    cache: "no-store",
-    headers: headers,
-  });
-  if (!res.ok) throw new Error("Failed to fetch projects");
-  return res.json();
-}
-
-export async function createProject(data) {
-  const res = await fetch(`${API_BASE_URL}/projects`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeader() },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    let msg = "Failed to create project";
-    try {
-      const err = await res.json();
-      if (err?.detail) msg = err.detail;
-    } catch {}
-    throw new Error(msg);
-  }
-  return res.json();
-}
 
 export async function fetchManagers() {
   const res = await fetch(`${API_BASE_URL}/site-managers`, { cache: "no-store" });
@@ -44,11 +18,12 @@ export async function fetchManagers() {
 }
 
 export const fetchWorkflows = async (projectId) => {
+  const headers = await getAuthHeader();
   const response = await fetch(`${API_BASE_URL}/projects/${projectId}/workflows/`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(), // Use the existing getAuthHeader function
+      ...headers, // Use the existing getAuthHeader function
     },
   });
 
@@ -69,28 +44,7 @@ export async function fetchMyProject() {
   return res.json();
 }
 
-export const patchProject = async (projectId, partialData) => {
-  const token = cookies().get('authToken')?.value;
 
-  const response = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(projectId)}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`, // 👈 attach token here
-    },
-    body: JSON.stringify(partialData),
-  });
-
-  if (!response.ok) {
-    let msg = "Failed to update project fields";
-    try {
-      const err = await response.json();
-      if (err?.detail) msg = err.detail;
-    } catch {}
-    throw new Error(msg);
-  }
-  return response.json();
-};
 
 export async function fetchDashboardProjects() {
   const headers = await getAuthHeader();

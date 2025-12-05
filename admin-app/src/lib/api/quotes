@@ -4,39 +4,16 @@ import { cookies } from 'next/headers';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 async function getAuthHeader() {
-    const cookieStore = await cookies(); // 2. Await cookies()
-    const token = cookieStore.get('adminAuthToken')?.value;
-  const headers = {
-    'Content-Type': 'application/json',
-  };
+  const cookieStore = await cookies(); // 2. Await cookies()
+  const token = cookieStore.get('adminAuthToken')?.value;
+  const headers = {'Content-Type': 'application/json',};
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
   return headers;
 }
 
-/**
- * Fetches all quote submissions for the admin dashboard.
- */
-export async function submitQuote(formData) {
-    const headers = await getAuthHeader();
-    const res = await fetch(`${API_BASE_URL}/quotes/`, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify(formData),
-    });
-
-    if (!res.ok) {
-        // Provide a more specific error message if available
-        const errorMessage = errorBody.detail || "An unexpected error occurred. Please try again.";
-        throw new Error(errorMessage);
-    }
-
-    return res.json();
-}
-
 export async function fetchQuotes() {
-  
   const headers = await getAuthHeader();
   const res = await fetch(`${API_BASE_URL}/quotes/`, {
     cache: "no-store",

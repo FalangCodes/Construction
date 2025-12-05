@@ -1,6 +1,6 @@
 from ninja import Router
 from ninja.security import HttpBearer
-from ..models import SiteManager
+from ..models import Employee
 from ..schemas.users import ProfileSchema, ChangePasswordSchema
 from django.contrib.auth import logout 
 from django.contrib.auth.password_validation import validate_password 
@@ -19,18 +19,18 @@ def get_my_profile(request):
     user = request.user
 
     try:
-        site_manager = SiteManager.objects.get(user=user)
+        employee = Employee.objects.get(user=user)
         
         return {
-            "manager_id": site_manager.manager_id,
-            "manager_name": site_manager.manager_name,
-            "manager_surname": site_manager.manager_surname,
+            "manager_id": employee.id,
+            "manager_name": employee.first_name,
+            "manager_surname": employee.last_name,
             "email": user.email,
             "date_joined": user.date_joined,
             "role": "Administrator" if user.is_superuser else "Site Manager"
         }
 
-    except SiteManager.DoesNotExist:
+    except Employee.DoesNotExist:
         return {
             "manager_id": f"admin-{user.id}",
             "manager_name": user.first_name or "Admin",
@@ -39,6 +39,7 @@ def get_my_profile(request):
             "date_joined": user.date_joined,
             "role": "Administrator" if user.is_superuser else "User" # Default role
         }
+
 
 @profile_router.post("/change-password", response={200: dict, 400: dict})
 def change_password(request, payload: ChangePasswordSchema):

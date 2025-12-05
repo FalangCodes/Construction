@@ -399,7 +399,7 @@ class DailyReport(models.Model):
     """Daily progress report submitted by a site manager."""
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='daily_reports')
     workflow = models.ForeignKey(Workflow, on_delete=models.CASCADE, related_name='daily_reports')
-    manager = models.ForeignKey(SiteManager, on_delete=models.CASCADE, related_name='daily_reports') # Correct link
+    manager = models.ForeignKey('Employee', on_delete=models.CASCADE, related_name='daily_reports') # Correct link
     report_date = models.DateField()
     diesel_requested = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('0.00')) # Provided default
     problems_encountered = models.TextField(blank=True)
@@ -653,60 +653,7 @@ class Worker(models.Model):
             self.hourly_rate = self.daily_rate / Decimal('9.0')
         super().save(*args, **kwargs)
 
-class AttendanceLog(models.Model):
-    """Tracks daily attendance and hours for a worker."""
-    STATUS_CHOICES = [
-        ('present', 'Present'),
-        ('absent', 'Absent'),
-        ('sick', 'Sick Leave'),
-        ('leave', 'Other Leave')
-    ]
-    
-    worker = models.ForeignKey(Worker, on_delete=models.CASCADE, related_name='attendance_logs')
-    project = models.ForeignKey(Project, on_delete=models.CASCADE) # Redundant but faster for queries
-    date = models.DateField(default=date.today)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='present')
-    
-    # The "Money" Fields
-    normal_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('9.0'))
-    overtime_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('0.0'))
-    
-    # Snapshot of cost (in case their rate changes later)
-    daily_cost = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
-    submitted_at = models.DateTimeField(auto_now=True)
-    supporting_document = models.FileField(upload_to='attendance_docs/', null=True, blank=True)
 
-    class Meta:
-        unique_together = ('worker', 'date') # Prevent duplicate logs for same person same day
-
-    def save(self, *args, **kwargs):
-        # Auto-calculate cost before saving
-        if self.status == 'present':
-            # 1. Get the rate (ensure it's a Decimal)
-            rate = self.worker.hourly_rate or Decimal('0.00')
-            
-            # 2. --- FIX: Force conversion of hours to Decimal ---
-            # We use str() first to ensure safe conversion from float
-            n_hours = Decimal(str(self.normal_hours))
-            o_hours = Decimal(str(self.overtime_hours))
-            # ---------------------------------------------------
-
-            # 3. Calculate Pay (Decimal * Decimal)
-            base_pay = n_hours * rate
-            overtime_pay = o_hours * rate * Decimal('1.5') 
-            
-            self.daily_cost = base_pay + overtime_pay
-        else:
-            self.daily_cost = Decimal('0.00')
-            self.normal_hours = Decimal('0.0')
-            self.overtime_hours = Decimal('0.0')
-            
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{self.date} - {self.worker} ({self.status})"
-
-# ... existing models ...
 
 class SecurityOTP(models.Model):
     """Stores One-Time Passwords for sensitive actions."""
@@ -737,3 +684,125 @@ class Tender(models.Model):
 
     def __str__(self):
         return self.title
+
+class Employee(models.Model):
+    """
+    Central Record for ALL staff (Admins, Managers, Laborers).
+    """
+    # --- 1. PERSONAL IDENTITY ---
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    id_number = models.CharField(max_length=20, unique=True, help_text="SA ID or Passport")
+    employee_number = models.CharField(max_length=20, unique=True, help_text="Company ID (e.g. EMP001)")
+    address = models.TextField(blank=True)
+    
+    # --- 2. EMPLOYMENT DETAILS ---
+    JOB_TITLES = [
+        ('laborer', 'General Worker'),
+        ('artisan', 'Artisan / Specialist'),
+        ('site_manager', 'Site Manager'),
+        ('admin', 'Administrator'),
+        ('director', 'Director')
+    ]
+    job_title = models.CharField(max_length=50, choices=JOB_TITLES)
+    date_of_hire = models.DateField(default=date.today)
+    end_date_of_hire = models.DateField(null=True, blank=True, help_text="Leave blank if still employed")
+    is_active = models.BooleanField(default=True)
+
+    # --- 3. SYSTEM ACCESS ---
+    # If set, they can log in. If Null, they are just a laborer.
+    user = models.OneToOneField(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='employee_profile')
+    assigned_project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='staff')
+
+    # --- 4. FINANCIALS (The Money) ---
+    income_tax_number = models.CharField(max_length=50, blank=True)
+    
+    PAY_TYPES = [
+        ('hourly', 'Hourly Wage (Paid by Attendance)'),
+        ('daily', 'Daily Rate (Paid by Attendance)'),
+        ('salary', 'Fixed Monthly Salary')
+    ]
+    pay_type = models.CharField(max_length=20, choices=PAY_TYPES, default='hourly')
+    
+    # This stores the R-value (e.g. R25000 for salary, or R35.50 for wage)
+    base_rate = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+
+    # --- 5. BANKING DETAILS ---
+    bank_name = models.CharField(max_length=100, blank=True)
+    branch_code = models.CharField(max_length=20, blank=True)
+    account_number = models.CharField(max_length=50, blank=True)
+    ACCOUNT_TYPES = [('savings', 'Savings'), ('cheque', 'Cheque/Current'), ('transmission', 'Transmission')]
+    account_type = models.CharField(max_length=20, choices=ACCOUNT_TYPES, default='savings')
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name} ({self.employee_number})"
+    
+class AttendanceLog(models.Model):
+    """Tracks daily attendance and hours for an Employee."""
+    STATUS_CHOICES = [
+        ('present', 'Present'),
+        ('absent', 'Absent'),
+        ('sick', 'Sick Leave'),
+        ('leave', 'Other Leave')
+    ]
+    
+    # CHANGE 1: Link to Employee instead of Worker
+    worker = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='attendance_logs')
+    
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    date = models.DateField(default=date.today)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='present')
+    
+    # Hours logged
+    normal_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('9.0'))
+    overtime_hours = models.DecimalField(max_digits=4, decimal_places=1, default=Decimal('0.0'))
+    
+    # Cost Snapshot
+    daily_cost = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    submitted_at = models.DateTimeField(auto_now=True)
+    
+    # Proof (from our previous feature)
+    supporting_document = models.FileField(upload_to='attendance_docs/', null=True, blank=True)
+
+    class Meta:
+        unique_together = ('worker', 'date')
+
+    def save(self, *args, **kwargs):
+        # Auto-calculate cost based on Employee's Pay Type
+        if self.status == 'present':
+            rate = self.worker.base_rate or Decimal('0.00')
+            pay_type = self.worker.pay_type
+
+            # Determine Hourly Rate
+            if pay_type == 'hourly':
+                # Base Rate IS the Hourly Rate
+                hourly_rate = rate
+            elif pay_type == 'daily':
+                # Convert Daily to Hourly (assuming 9h day)
+                hourly_rate = rate / Decimal('9.0')
+            elif pay_type == 'salary':
+                # Salaried staff (e.g. Site Manager self-logging)
+                # We calculate an "Effective Hourly Rate" for project costing
+                # Avg 22 days * 9 hours = 198 hours/month
+                hourly_rate = rate / Decimal('198.0')
+            else:
+                hourly_rate = Decimal('0.00')
+
+            # Parse input hours
+            n_hours = Decimal(str(self.normal_hours))
+            o_hours = Decimal(str(self.overtime_hours))
+            
+            # Calculate Total
+            base_pay = n_hours * hourly_rate
+            overtime_pay = o_hours * hourly_rate * Decimal('1.5') 
+            
+            self.daily_cost = base_pay + overtime_pay
+        else:
+            self.daily_cost = Decimal('0.00')
+            self.normal_hours = Decimal('0.0')
+            self.overtime_hours = Decimal('0.0')
+            
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.date} - {self.worker} ({self.status})"

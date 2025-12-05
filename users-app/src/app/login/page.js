@@ -1,7 +1,7 @@
 'use client'
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Navbar from "../../components/components/Navbar";
+import Navbar from "../../components/components/navbar/Navbar";
 import "./Login.css";
 
 const LOCKOUT_DURATION_MINUTES = 15;

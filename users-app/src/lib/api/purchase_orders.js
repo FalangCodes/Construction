@@ -29,9 +29,6 @@ export async function fetchPurchaseOrders(filters = {}) {
 
 export async function fetchMyPurchaseOrders() {
     const headers = await getAuthHeader();
-    // Assuming you have an endpoint that filters by 'requested_by' or similar
-    // You might need to update backend 'list_purchase_orders' to support ?my_orders=true or similar
-    // For now, let's assume the standard list endpoint filters by project context if you are a manager.
     const res = await fetch(`${API_BASE_URL}/purchase-orders`, {
         cache: "no-store",
         headers: headers,
@@ -107,21 +104,7 @@ export async function updatePurchaseOrderStatus(poId, status) {
     return res.json();
 }
 
-// Delete a Purchase Order
-export async function deletePurchaseOrder(poId) {
-    const headers = await getAuthHeader();
-    const res = await fetch(`${API_BASE_URL}/purchase-orders/${poId}`, {
-        method: 'DELETE',
-        headers: headers,
-    });
-     if (!res.ok && res.status !== 204) { // Allow 204 No Content
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to delete purchase order.');
-    }
-    revalidateTag('purchase_orders');
-    revalidateTag(`purchase_order_${poId}`);
-    return null; // Return null or appropriate value for 204/success
-}
+
 
 export async function confirmPODelivery(poId, file) {
     const headers = await getAuthHeader();

@@ -1,280 +1,95 @@
-"use client";
-import React, { useState } from "react";
-import useSWR from "swr";
-import { useRouter } from "next/navigation";
-import styles from "./Profile.css";
-import { fetchProfile, changePassword } from "@/lib/api/profile";
-
-const InitialsAvatar = ({ firstName, lastName }) => {
-  const initials = `${firstName?.charAt(0) || ""}${
-    lastName?.charAt(0) || ""
-  }`.toUpperCase();
-
-  const hashCode = (str) => {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return hash;
-  };
-
-  const intToRGB = (i) => {
-    const c = (i & 0x00ffffff).toString(16).toUpperCase();
-    return "00000".substring(0, 6 - c.length) + c;
-  };
-
-  const color = `#${intToRGB(hashCode(firstName || ""))}`;
-
-  return (
-    <div className="initials-avatar" style={{ backgroundColor: color }}>
-      <span>{initials}</span>
-    </div>
-  );
-};
+'use client';
+import React, { useEffect, useState } from 'react';
+import { fetchProfile } from '@/lib/api/profile';
+import LoadingScreen from '@/components/components/LoadingScreen';
+import './Profile.css';
 
 export default function ProfilePage() {
-  const { data: user, error, isLoading } = useSWR("profile", fetchProfile);
-  const router = useRouter();
+    const [profile, setProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-  const [showModal, setShowModal] = useState(false);
-  const [passwords, setPasswords] = useState({
-    current_password: "",
-    new_password: "",
-    confirm_password: "",
-  });
-  const [modalError, setModalError] = useState("");
-  const [modalSuccess, setModalSuccess] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+    useEffect(() => {
+        fetchProfile().then(data => {
+            setProfile(data);
+            setLoading(false);
+        }).catch(err => {
+            console.error(err);
+            setLoading(false);
+        });
+    }, []);
 
-  const handlePasswordChange = (e) => {
-    setPasswords({ ...passwords, [e.target.name]: e.target.value });
-  };
+    if (loading) return <LoadingScreen message="Loading Profile..." />;
+    if (!profile) return <div className="alert alert-warning m-4">Profile not found.</div>;
 
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    setModalError("");
-    setModalSuccess("");
+    // Helper to format currency
+    const formatCurrency = (amount) => {
+        return new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR' }).format(amount || 0);
+    };
 
-    if (passwords.new_password !== passwords.confirm_password) {
-      setModalError("New passwords do not match.");
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const data = await changePassword({
-        current_password: passwords.current_password,
-        new_password: passwords.new_password,
-      });
-
-      setModalSuccess(data.message);
-      setTimeout(() => {
-        router.push("/login");
-      }, 2000);
-    } catch (err) {
-      setModalError(err.message);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  if (isLoading)
     return (
-      <div className="container mt-5">
-        <h2>Loading Profile...</h2>
-      </div>
-    );
-  if (error)
-    return (
-      <div className="container mt-5">
-        <div className="alert alert-danger">Failed to load profile data.</div>
-      </div>
-    );
-
-  return (
-    <div className="container-fluid profile-page py-5">
-      <h1
-        className="fw-bold mb-4 "
-        style={{
-          borderBottom: "2px solid #dee2e6",
-          paddingBottom: "10px",
-          marginTop: "30px",
-        }}
-      >
-        Profile
-      </h1>
-      <div className="card shadow-sm">
-        <div className="card-body">
-          <div className="row align-items-center">
-            <div className="col-12 col-md-3 text-center mb-4 mb-md-0">
-              <InitialsAvatar
-                firstName={user?.manager_name}
-                lastName={user?.manager_surname}
-              />
-              <h4 className="mt-3">
-                {user?.manager_name} {user?.manager_surname}
-              </h4>
-              <p className="text-muted">{user?.role}</p>
-            </div>
-            <div className="col-12 col-md-9">
-              <h5>Profile Details</h5>
-              <hr />
-              <div className="row">
-                <div className="col-sm-4">
-                  <p className="mb-0 fw-bold">Full Name</p>
-                </div>
-                <div className="col-sm-8">
-                  <p className="text-muted mb-0">
-                    {user?.manager_name} {user?.manager_surname}
-                  </p>
-                </div>
-              </div>
-              <hr />
-              <div className="row">
-                <div className="col-sm-4">
-                  <p className="mb-0 fw-bold">Email</p>
-                </div>
-                <div className="col-sm-8">
-                  <p className="text-muted mb-0">{user?.email}</p>
-                </div>
-              </div>
-              <hr />
-              <div className="row">
-                <div className="col-sm-4">
-                  <p className="mb-0 fw-bold">Manager ID</p>
-                </div>
-                <div className="col-sm-8">
-                  <p className="text-muted mb-0">{user?.manager_id}</p>
-                </div>
-              </div>
-              <hr />
-              <div className="row">
-                <div className="col-sm-4">
-                  <p className="mb-0 fw-bold">Member Since</p>
-                </div>
-                <div className="col-sm-8">
-                  <p className="text-muted mb-0">
-                    {new Date(user?.date_joined).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-              <hr />
-              <div className="profile-buttons mt-4">
-                <div className="mt-4">
-                  <button
-                    className="btn btn-outline-primary"
-                    onClick={() => setShowModal(true)}
-                  >
-                    Change Password
-                  </button>
-                </div>
-
-                {showModal && (
-                  <div
-                    className="modal show"
-                    tabIndex="-1"
-                    style={{
-                      display: "block",
-                      backgroundColor: "rgba(0,0,0,0.5)",
-                    }}
-                  >
-                    <div className="modal-dialog modal-dialog-centered">
-                      <div className="modal-content">
-                        <div className="modal-header bg-primary">
-                          <h5 className="modal-title">Change Password</h5>
-                          <button
-                            type="button"
-                            className="btn-close"
-                            onClick={() => setShowModal(false)}
-                          ></button>
+        <div className="container-fluid py-4">
+            <h2 className="fw-bold mb-4">My Profile</h2>
+            
+            <div className="card shadow-sm border-0">
+                <div className="card-body">
+                    <div className="row g-4">
+                        {/* Avatar / Identity Section */}
+                        <div className="col-md-4 text-center border-end">
+                            <div className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 shadow-sm" style={{width: '120px', height: '120px', fontSize: '3rem'}}>
+                                {profile.first_name?.charAt(0)}{profile.last_name?.charAt(0)}
+                            </div>
+                            <h3 className="fw-bold mb-1">{profile.first_name} {profile.last_name}</h3>
+                            <div className="badge bg-dark text-uppercase mb-3 px-3 py-2">{profile.job_title?.replace('_', ' ')}</div>
+                            
+                            <p className="text-muted mb-1"><i className="bi bi-person-badge me-2"></i>{profile.employee_number}</p>
+                            <p className="text-muted"><i className="bi bi-card-heading me-2"></i>{profile.id_number || 'No ID Linked'}</p>
                         </div>
-                        <form onSubmit={handlePasswordSubmit} noValidate>
-                          <div className="modal-body">
-                            {modalError && (
-                              <div className="alert alert-danger">
-                                {modalError}
-                              </div>
-                            )}
-                            {modalSuccess && (
-                              <div className="alert alert-success">
-                                {modalSuccess}
-                              </div>
-                            )}
 
-                            <div className="mb-3">
-                              <label className="form-label">
-                                Current Password
-                              </label>
-                              <input
-                                type="password"
-                                name="current_password"
-                                className="form-control"
-                                onChange={handlePasswordChange}
-                                required
-                              />
+                        {/* Details Section */}
+                        <div className="col-md-8 px-md-5">
+                            
+                            {/* Project Assignment */}
+                            <h5 className="mb-3 text-primary fw-bold border-bottom pb-2">Assignment</h5>
+                            <div className="row mb-3">
+                                <div className="col-sm-4 text-muted fw-semibold">Current Site</div>
+                                <div className="col-sm-8">
+                                    {profile.assigned_project ? (
+                                        <span className="fs-5 fw-bold text-success">
+                                            <i className="bi bi-geo-alt-fill me-2"></i>
+                                            {profile.assigned_project.project_name}
+                                        </span>
+                                    ) : (
+                                        <span className="badge bg-secondary">Unassigned / Head Office</span>
+                                    )}
+                                </div>
                             </div>
 
-                            <div className="mb-3">
-                              <label className="form-label">New Password</label>
-                              <input
-                                type="password"
-                                name="new_password"
-                                className="form-control"
-                                onChange={handlePasswordChange}
-                                required
-                                minLength={8}
-                              />
+                            {/* Compensation (Private) */}
+                            <h5 className="mb-3 text-primary fw-bold border-bottom pb-2 mt-4">Contract & Compensation</h5>
+                            <div className="row mb-2">
+                                <div className="col-sm-4 text-muted fw-semibold">Contract Type</div>
+                                <div className="col-sm-8 text-capitalize fw-bold">{profile.pay_type}</div>
                             </div>
-
-                            <div className="mb-3">
-                              <label className="form-label">
-                                Confirm New Password
-                              </label>
-                              <input
-                                type="password"
-                                name="confirm_password"
-                                className={`form-control ${
-                                  passwords.confirm_password &&
-                                  passwords.new_password &&
-                                  passwords.confirm_password !==
-                                    passwords.new_password
-                                    ? "is-invalid"
-                                    : ""
-                                }`}
-                                onChange={handlePasswordChange}
-                                required
-                              />
-                              <div className="invalid-feedback">
-                                Passwords do not match.
-                              </div>
+                            <div className="row mb-2">
+                                <div className="col-sm-4 text-muted fw-semibold">Rate / Salary</div>
+                                <div className="col-sm-8 font-monospace">
+                                    {formatCurrency(profile.base_rate)} 
+                                    <span className="text-muted small fw-normal ms-2">
+                                        ({profile.pay_type === 'hourly' ? 'per hour' : profile.pay_type === 'daily' ? 'per day' : 'per month'})
+                                    </span>
+                                </div>
                             </div>
-                          </div>
-                          <div className="modal-footer">
-                            <button
-                              type="button"
-                              className="btn btn-secondary"
-                              onClick={() => setShowModal(false)}
-                            >
-                              <i className="bi bi-x-circle-fill me-1"></i>Close
-                            </button>
-                            <button
-                              type="submit"
-                              className="btn btn-primary"
-                              disabled={isSaving || modalSuccess}
-                            >
-                              {isSaving ? "Saving..." : "Save Changes"}
-                            </button>
-                          </div>
-                        </form>
-                      </div>
+                            
+                            {/* Contact Info */}
+                            <h5 className="mb-3 text-primary fw-bold border-bottom pb-2 mt-4">Contact Details</h5>
+                            <div className="row mb-2">
+                                <div className="col-sm-4 text-muted fw-semibold">Address</div>
+                                <div className="col-sm-8">{profile.address || 'No address on file'}</div>
+                            </div>
+                        </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                </div>
             </div>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 }

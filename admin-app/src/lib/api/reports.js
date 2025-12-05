@@ -63,10 +63,5 @@ export async function fetchMonthlyReportPDF(reportId) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.message || "Failed to generate PDF.");
     }
-
-    // The backend returns a simple string (the URL) or a JSON object with the url
-    // Based on our router logic: return 200, report.generated_report.url (String)
-    // So we parse it as JSON if it's wrapped, or text if it's raw. 
-    // Django Ninja usually returns JSON: "https://..."
     return res.json(); 
 }

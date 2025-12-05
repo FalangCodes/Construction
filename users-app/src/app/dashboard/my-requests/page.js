@@ -176,6 +176,7 @@ export default function MyRequestsPage() {
             <h1 className="fw-bold mb-4 Requests-heading">My Submitted Requests</h1>
 
             {/* --- DIESEL REQUESTS TABLE --- */}
+            <section id='diesel-table'/>
             <div className="card shadow-sm mb-4">
                 <div className="card-header">
                     <h4 className="mb-0">Diesel Requests</h4>
@@ -299,6 +300,7 @@ export default function MyRequestsPage() {
             )}
 
             {/* --- MAINTENANCE REQUESTS TABLE --- */}
+            <section id='maintenance-table'></section>
             <div className="card shadow-sm">
                 <div className="card-header">
                     <h4 className="mb-0">Maintenance Requests</h4>
@@ -453,6 +455,8 @@ export default function MyRequestsPage() {
                     </div>
                 </>
             )}
+
+            <section id='orders-table'/>
             <div className="card shadow-sm mb-4">
                 <div className="card-header bg-white">
                     <h4 className="mb-0 text-primary">Material Orders</h4>

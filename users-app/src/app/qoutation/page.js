@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Navbar from "@/components/components/Navbar";
+import Navbar from "@/components/components/navbar/Navbar";
 // We no longer need to import submitQuote from the library
 // import { submitQuote } from '@/lib/api/quotes';
 

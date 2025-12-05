@@ -1,10 +1,8 @@
 "use server";
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-// 1. Make this async
 async function getAuthHeader() {
   const cookieStore = await cookies(); // 2. Await cookies()
   const token = cookieStore.get('authToken')?.value;
@@ -12,7 +10,6 @@ async function getAuthHeader() {
 }   
 
 export const fetchProfile = async () => {
-    // 3. Await the header function
     const headers = await getAuthHeader(); 
     
     const res = await fetch(`${API_BASE_URL}/profile/me`, { 

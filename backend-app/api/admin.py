@@ -2,7 +2,7 @@
 from django.contrib import admin
 from .models import (
     # Core Business Models
-    Client, Quote, Project, Workflow,
+    Client, Employee, Quote, Project, Workflow,
     # User & Asset Models
     SiteManager, VehicleEquipmentType, VehicleEquipmentList, ServiceRecord,
     # Request, Report & History Models
@@ -246,3 +246,10 @@ class PayRunAdmin(admin.ModelAdmin):
     list_filter = ('project', 'start_date', 'end_date')
     search_fields = ('project__project_name',)
     date_hierarchy = 'created_at'
+
+@admin.register(Employee)
+class EmployeeAdmin(admin.ModelAdmin):
+    list_display = ('first_name', 'last_name', 'employee_number', 'id_number', 'job_title', 'pay_type', 'base_rate', 'is_active', 'assigned_project')
+    list_filter = ('job_title', 'pay_type', 'is_active', 'assigned_project')
+    search_fields = ('first_name', 'last_name', 'employee_number', 'id_number')
+    list_editable = ('is_active', 'base_rate')
