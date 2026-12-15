@@ -252,6 +252,7 @@ export default function AttendanceRecordsPage() {
                                                                 <a 
                                                                     href={getDocLink(run.payment_file_url)} 
                                                                     target="_blank" 
+                                                                    rel="noreferrer"
                                                                     download
                                                                     className="btn btn-sm btn-outline-primary"
                                                                 >

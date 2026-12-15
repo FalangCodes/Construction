@@ -10,7 +10,6 @@ from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 from django.template.loader import render_to_string
-import weasyprint
 from django.core.files.base import ContentFile
 # Import necessary models
 from ..models import (
@@ -213,6 +212,7 @@ def generate_monthly_report_pdf(request, report_id: int, regenerate: bool = Fals
     html_string = render_to_string('reports/monthly_report.html', context)
 
     # 3. GENERATE PDF (In Memory)
+    import weasyprint
     pdf_file = weasyprint.HTML(string=html_string).write_pdf()
 
     # 4. SAVE TO S3

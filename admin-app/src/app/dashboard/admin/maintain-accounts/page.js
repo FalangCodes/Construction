@@ -217,14 +217,14 @@ export default function MaintainAccountsPage() {
 
                                         <div className="col-md-6">
                                             <label className="form-label">Password</label>
-                                            <input type="password" class="form-control" required 
+                                            <input type="password" className="form-control" required 
                                                 value={newUser.password} 
                                                 onChange={e => setNewUser({...newUser, password: e.target.value})} 
                                             />
                                         </div>
                                         <div className="col-md-6">
                                             <label className="form-label">Confirm Password</label>
-                                            <input type="password" class="form-control" required 
+                                            <input type="password" className="form-control" required 
                                                 value={newUser.confirmPassword} 
                                                 onChange={e => setNewUser({...newUser, confirmPassword: e.target.value})} 
                                             />

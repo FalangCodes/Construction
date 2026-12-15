@@ -217,6 +217,7 @@ export default function AttendancePage() {
                                                         <a 
                                                             href={w.supporting_document_url.startsWith('http') ? w.supporting_document_url : `${process.env.NEXT_PUBLIC_API_BASE_URL.replace('/api', '')}${w.supporting_document_url}`}
                                                             target="_blank"
+                                                            rel="noreferrer"
                                                             className="text-success text-decoration-none fw-bold"
                                                         >
                                                             <i className="bi bi-check-circle-fill me-1"></i> View Submitted Doc
